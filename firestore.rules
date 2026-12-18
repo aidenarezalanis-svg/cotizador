@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // MVP hackatón: cuentas con correo y contraseña sin verificación de correo.
+    // Para producción, volver a exigir request.auth.token.email_verified == true.
+    function isVerifiedUser() {
+      return isSignedIn();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'hospitalName', 'notificationEmail', 'city', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'hospitalName', 'notificationEmail', 'city', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.hospitalName is string && data.hospitalName.size() >= 1 && data.hospitalName.size() <= 120
+        && data.notificationEmail is string && data.notificationEmail.size() >= 3 && data.notificationEmail.size() <= 150
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhotoArray(arr) {
+      return arr is list
+        && arr.size() >= 1
+        && arr.size() <= 3
+        && arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 120000
+        && (arr.size() < 2 || (arr[1] is string && arr[1].size() >= 1 && arr[1].size() <= 120000))
+        && (arr.size() < 3 || (arr[2] is string && arr[2].size() >= 1 && arr[2].size() <= 120000));
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll([
+          'ownerId', 'folio', 'serviceType', 'modalityId', 'modalityLabel',
+          'equipmentName', 'brand', 'model', 'problemDescription', 'photoUrls',
+          'hospitalName', 'city', 'notificationEmail',
+          'diagnosticConcept', 'diagnosticCode', 'diagnosticPrice',
+          'travelLabel', 'travelPrice', 'subtotal', 'iva', 'total',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'folio', 'serviceType', 'modalityId', 'modalityLabel',
+          'equipmentName', 'brand', 'model', 'problemDescription', 'photoUrls',
+          'hospitalName', 'city', 'notificationEmail',
+          'diagnosticConcept', 'diagnosticCode', 'diagnosticPrice',
+          'travelLabel', 'travelPrice', 'subtotal', 'iva', 'total',
+          'status', 'ingresoContact', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.folio is string && data.folio.size() >= 3 && data.folio.size() <= 40
+        && data.serviceType in ['diagnostico', 'preventivo', 'correctivo']
+        && data.modalityId in ['resonancia', 'tomografia', 'mastografia', 'rayos_x', 'medicina_nuclear', 'densitometria', 'otro']
+        && data.modalityLabel is string && data.modalityLabel.size() >= 1 && data.modalityLabel.size() <= 60
+        && data.equipmentName is string && data.equipmentName.size() >= 1 && data.equipmentName.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.problemDescription is string && data.problemDescription.size() >= 1 && data.problemDescription.size() <= 1000
+        // Diagnóstico y Correctivo exigen 1 a 3 fotos; Preventivo no lleva fotos.
+        && ((data.serviceType == 'preventivo' && data.photoUrls is list && data.photoUrls.size() == 0)
+            || isValidPhotoArray(data.photoUrls))
+        && data.hospitalName is string && data.hospitalName.size() >= 1 && data.hospitalName.size() <= 120
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 120
+        && data.notificationEmail is string && data.notificationEmail.size() >= 3 && data.notificationEmail.size() <= 150
+        && data.diagnosticConcept is string && data.diagnosticConcept.size() >= 1 && data.diagnosticConcept.size() <= 120
+        && data.diagnosticCode is string && data.diagnosticCode.size() >= 1 && data.diagnosticCode.size() <= 30
+        && data.diagnosticPrice is number && data.diagnosticPrice >= 0
+        && data.travelLabel is string && data.travelLabel.size() >= 1 && data.travelLabel.size() <= 120
+        && data.travelPrice is number && data.travelPrice >= 0
+        && data.subtotal is number && data.subtotal >= 0
+        && data.iva is number && data.iva >= 0
+        && data.total is number && data.total >= 0
+        && data.status in ['generada', 'pendiente_asesor', 'aceptada', 'confirmada', 'cancelada']
+        && (!('ingresoContact' in data) || isValidOptionalString(data.ingresoContact, 1, 120))
+        && (!('ingresoAddress' in data) || isValidOptionalString(data.ingresoAddress, 1, 200))
+        && (!('ingresoArea' in data) || isValidOptionalString(data.ingresoArea, 1, 150))
+        && (!('ingresoInstructions' in data) || isValidOptionalString(data.ingresoInstructions, 1, 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: contadores (consecutivo diario del folio) ---
+    // Solo permite crear en 1 y subir de uno en uno: el folio nunca se repite.
+    match /contadores/{contadorId} {
+      allow get: if isVerifiedUser() && isValidId(contadorId);
+      allow list, delete: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(contadorId)
+        && incoming().keys().hasOnly(['valor'])
+        && incoming().valor == 1;
+      allow update: if isVerifiedUser()
+        && isValidId(contadorId)
+        && incoming().keys().hasOnly(['valor'])
+        && incoming().valor == existing().valor + 1;
+    }
+
+    // --- Collection: users ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'hospitalName', 'notificationEmail', 'city', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: quotes ---
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(quoteId)
+        && isValidQuote(incoming())
+        && incoming().status in ['generada', 'pendiente_asesor']
+        && !('ingresoContact' in incoming())
+        && !('ingresoAddress' in incoming())
+        && !('ingresoArea' in incoming())
+        && !('ingresoInstructions' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(quoteId)
+        && isValidQuote(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        // Terminal state locking
+        && !(existing().status in ['confirmada', 'cancelada'])
+        && (
+          // Action 1: Accept auto-generated quote
+          (
+            existing().status == 'generada'
+            && incoming().status == 'aceptada'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Action 2: Confirm site-entry instructions
+          (
+            existing().status in ['generada', 'aceptada']
+            && incoming().status == 'confirmada'
+            && 'ingresoContact' in incoming()
+            && 'ingresoAddress' in incoming()
+            && 'ingresoArea' in incoming()
+            && 'ingresoInstructions' in incoming()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'hospitalName', 'ingresoContact', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 3: Cancel quote
+          (
+            existing().status in ['generada', 'pendiente_asesor', 'aceptada']
+            && incoming().status == 'cancelada'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

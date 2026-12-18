@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "858956108571",
+    "project_id": "gen-lang-client-0077374205",
+    "storage_bucket": "gen-lang-client-0077374205.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:858956108571:android:9e9b799ab4d182e531f9be",
+        "android_client_info": {
+          "package_name": "com.ifix.ifix_cotizador"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "858956108571-cdprd29n2ugpt23eq9me16rdfhepag51.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtE1DG02vGUd4QySx7PvD_OaYWTsfvzTs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "858956108571-cdprd29n2ugpt23eq9me16rdfhepag51.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
