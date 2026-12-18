@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 
-/// Paleta de la app (la misma del diseño de AI Studio).
+/// Paleta oficial de I Fix Medical Solutions (Manual de Identidad Corporativa).
+///   Primario:    #2F387F (azul marino)
+///   Secundarios: #45559E, #2F3F8D, #50A9CA (cian)
+///   Degradado:   #5FA7C7 → #1A65A8
+///   Gris:        #5B5B5B
 class IfixColors {
-  static const primary = Color(0xFF0037B0);
-  static const primaryContainer = Color(0xFF1D4ED8);
-  static const secondary = Color(0xFF006A63);
-  static const secondaryContainer = Color(0xFF99EFE5);
+  static const primary = Color(0xFF2F387F);
+  static const primaryContainer = Color(0xFF45559E);
+  static const secondary = Color(0xFF1A65A8);
+  static const secondaryContainer = Color(0xFFD5ECF5);
+  static const cian = Color(0xFF50A9CA);
+  static const gris = Color(0xFF5B5B5B);
   static const error = Color(0xFFBA1A1A);
-  static const surface = Color(0xFFF7F9FB);
-  static const surfaceContainer = Color(0xFFECEEF0);
-  static const onSurface = Color(0xFF191C1E);
-  static const surfaceVariant = Color(0xFFE0E1F4);
-  static const onSurfaceVariant = Color(0xFF434655);
-  static const outline = Color(0xFF747686);
-  static const outlineVariant = Color(0xFFC4C5D7);
-  static const success = Color(0xFF99EFE5);
-  static const onSuccess = Color(0xFF00201D);
+  static const surface = Color(0xFFF7F8FB);
+  static const surfaceContainer = Color(0xFFECEEF3);
+  static const onSurface = Color(0xFF1B1C24);
+  static const surfaceVariant = Color(0xFFE4E7F4);
+  static const onSurfaceVariant = Color(0xFF5B5B5B);
+  static const outline = Color(0xFF767884);
+  static const outlineVariant = Color(0xFFC6C8D6);
+  static const success = Color(0xFFD5ECF5);
+  static const onSuccess = Color(0xFF0E3F5C);
   static const warning = Color(0xFFFFDBCF);
   static const onWarning = Color(0xFF390C00);
 }
@@ -23,8 +29,10 @@ class IfixColors {
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(seedColor: IfixColors.primary).copyWith(
     primary: IfixColors.primary,
+    primaryContainer: IfixColors.primaryContainer,
     secondary: IfixColors.secondary,
     secondaryContainer: IfixColors.secondaryContainer,
+    tertiary: IfixColors.cian,
     error: IfixColors.error,
     surface: IfixColors.surface,
     onSurface: IfixColors.onSurface,
@@ -54,6 +62,10 @@ ThemeData buildTheme() {
         borderRadius: radius,
         side: const BorderSide(color: IfixColors.outlineVariant),
       ),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: IfixColors.primary,
+      linearTrackColor: IfixColors.secondaryContainer,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

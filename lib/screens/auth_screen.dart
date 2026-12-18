@@ -114,14 +114,13 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Row(
-                    children: [
-                      LogoIfix(),
-                      SizedBox(width: 12),
-                      Text('iFix',
-                          style: TextStyle(
-                              fontSize: 26, fontWeight: FontWeight.w700)),
-                    ],
+                  Center(
+                    child: Image.asset(
+                      'assets/logo/ifix_logo.png',
+                      height: 160,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'I Fix Medical Solutions',
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Text(

@@ -1,4 +1,4 @@
-Dec 18, 2026 11:17:42 AM com.google.cloud.datastore.emulator.firestore.websocket.WebSocketServer start
+Dec 18, 2026 12:19:36 PM com.google.cloud.datastore.emulator.firestore.websocket.WebSocketServer start
 INFO: Started WebSocket server on ws://127.0.0.1:9150
 
 API endpoint: http://127.0.0.1:8080
@@ -16,19 +16,19 @@ If you are running a Firestore in Datastore Mode project, run:
 Note: Support for Datastore Mode is in preview. If you encounter any bugs please file at https://github.com/firebase/firebase-tools/issues.
 Dev App Server is now running.
 
-Dec 18, 2026 11:17:48 AM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 18, 2026 12:19:44 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected non-HTTP/2 connection.
-Dec 18, 2026 11:17:49 AM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 18, 2026 12:19:45 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected HTTP/2 connection.
-Dec 18, 2026 11:17:56 AM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 18, 2026 12:19:53 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected non-HTTP/2 connection.
-Dec 18, 2026 11:17:57 AM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 18, 2026 12:19:54 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected HTTP/2 connection.
-Dec 18, 2026 11:17:58 AM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 18, 2026 12:19:55 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected HTTP/2 connection.
-Dec 18, 2026 11:18:01 AM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 18, 2026 12:19:58 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected non-HTTP/2 connection.
-Dec 18, 2026 11:18:02 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:19:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'create' @ L8, false for 'create' @ L249
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -59,7 +59,9 @@ false for 'create' @ L8, false for 'create' @ L249
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:03 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:19:59 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+INFO: Detected non-HTTP/2 connection.
+Dec 18, 2026 12:20:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'create' @ L8, false for 'create' @ L249
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -90,7 +92,7 @@ false for 'create' @ L8, false for 'create' @ L249
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:03 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'create' @ L8, false for 'create' @ L249
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -121,7 +123,7 @@ false for 'create' @ L8, false for 'create' @ L249
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:04 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'create' @ L8, false for 'create' @ L249
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -152,7 +154,7 @@ false for 'create' @ L8, false for 'create' @ L249
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:04 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'create' @ L8, false for 'create' @ L249
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -183,7 +185,7 @@ false for 'create' @ L8, false for 'create' @ L249
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:05 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'create' @ L8, false for 'create' @ L249
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -214,7 +216,7 @@ false for 'create' @ L8, false for 'create' @ L249
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:05 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:03 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -245,7 +247,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:09 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:08 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -276,7 +278,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:09 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:09 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -307,7 +309,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:10 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:09 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -338,7 +340,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:10 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:10 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -369,7 +371,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:11 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:11 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -400,7 +402,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:11 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:12 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -431,7 +433,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:11 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:12 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -462,7 +464,7 @@ false for 'update' @ L8, false for 'update' @ L229, false for 'update' @ L263
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:12 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:12 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L217
 com.google.cloud.datastore.core.exception.DatastoreException: 
@@ -493,7 +495,7 @@ false for 'update' @ L8, false for 'update' @ L217
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
 
-Dec 18, 2026 11:18:12 AM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 18, 2026 12:20:13 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
 false for 'update' @ L8, false for 'update' @ L182
 com.google.cloud.datastore.core.exception.DatastoreException: 

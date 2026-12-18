@@ -83,9 +83,6 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('iFix',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                 Text(
                   widget.perfil.hospitalName,
                   style: const TextStyle(

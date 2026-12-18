@@ -22,6 +22,24 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo/
+    - assets/icono/
+
+# Ícono de la app (identidad I Fix Medical Solutions).
+# Regenerar con: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/icono/icono_app.png"
+  android: true
+  ios: false
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icono/icono_app_frente.png"
+  web:
+    generate: true
+    image_path: "assets/icono/icono_app.png"
+    background_color: "#FFFFFF"
+    theme_color: "#2F387F"

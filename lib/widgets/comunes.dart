@@ -421,19 +421,18 @@ class PantallaCarga extends StatelessWidget {
       );
 }
 
+/// Logo horizontal oficial de I Fix Medical Solutions.
+/// [size] es la altura; el ancho sigue la proporción del logo (≈ 4.5:1).
 class LogoIfix extends StatelessWidget {
   const LogoIfix({super.key, this.size = 44});
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
+  Widget build(BuildContext context) => Image.asset(
+        'assets/logo/ifix_horizontal.png',
         height: size,
-        decoration: BoxDecoration(
-          color: IfixColors.primary,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(Icons.biotech, color: Colors.white, size: size * 0.55),
+        fit: BoxFit.contain,
+        semanticLabel: 'I Fix Medical Solutions',
       );
 }
 

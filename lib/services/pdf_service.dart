@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -9,10 +10,12 @@ import '../models/modelos.dart';
 import '../widgets/comunes.dart';
 import 'firebase_service.dart';
 
-const _azul = PdfColor.fromInt(0xFF0037B0);
+// Colores del Manual de Identidad de I Fix Medical Solutions.
+const _azul = PdfColor.fromInt(0xFF2F387F);
+const _cian = PdfColor.fromInt(0xFF50A9CA);
 const _gris = PdfColor.fromInt(0xFF434655);
 const _linea = PdfColor.fromInt(0xFFC4C5D7);
-const _fondo = PdfColor.fromInt(0xFFF2F3FA);
+const _fondo = PdfColor.fromInt(0xFFF0F2F8);
 
 /// Genera el PDF formal de la cotización.
 Future<Uint8List> generarPdfCotizacion(
@@ -22,6 +25,12 @@ Future<Uint8List> generarPdfCotizacion(
   final doc = pw.Document(
     title: 'Cotización ${c.folio}',
     author: empresaNombre,
+  );
+
+  final logo = pw.MemoryImage(
+    (await rootBundle.load('assets/logo/ifix_horizontal.png'))
+        .buffer
+        .asUint8List(),
   );
 
   final fotos = <pw.ImageProvider>[];
@@ -125,32 +134,19 @@ Future<Uint8List> generarPdfCotizacion(
         ),
       ]),
       build: (ctx) => [
-        // Encabezado
+        // Encabezado con el logo oficial
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Container(
-              padding:
-                  const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: pw.BoxDecoration(
-                color: _azul,
-                borderRadius: pw.BorderRadius.circular(6),
-              ),
-              child: pw.Text('iFix',
-                  style: pw.TextStyle(
-                      color: PdfColors.white,
-                      fontSize: 20,
-                      fontWeight: pw.FontWeight.bold)),
-            ),
-            pw.SizedBox(width: 12),
             pw.Expanded(
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(empresaNombre,
-                      style: pw.TextStyle(
-                          fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                  pw.Image(logo, height: 40),
+                  pw.SizedBox(height: 6),
                   pw.Text('$empresaUbicacion · $empresaRfc',
+                      style: const pw.TextStyle(fontSize: 9, color: _gris)),
+                  pw.Text('www.ifixmedicalsolutions.com',
                       style: const pw.TextStyle(fontSize: 9, color: _gris)),
                 ],
               ),
@@ -172,6 +168,8 @@ Future<Uint8List> generarPdfCotizacion(
             ),
           ],
         ),
+        pw.SizedBox(height: 8),
+        pw.Container(height: 3, color: _cian),
         pw.SizedBox(height: 18),
 
         // Dirigido a + servicio
