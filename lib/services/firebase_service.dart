@@ -222,6 +222,47 @@ class FirebaseService {
     return id;
   }
 
+  // ------------------------------------------------------------ Panel iFix
+
+  /// Todas las cotizaciones (solo equipo interno).
+  Stream<List<Cotizacion>> todasLasCotizaciones() => _quotes
+          .orderBy('createdAt', descending: true)
+          .limit(200)
+          .snapshots()
+          .map((s) => s.docs.map(Cotizacion.fromDoc).toList());
+
+  Future<Cotizacion?> obtenerCotizacion(String id) async {
+    final d = await _quotes.doc(id).get();
+    return d.exists ? Cotizacion.fromDoc(d) : null;
+  }
+
+  /// El asesor pone precio a una solicitud en revisión.
+  Future<void> cotizarComoAsesor(
+    String id, {
+    required double precio,
+    required String viaticosLabel,
+    required double viaticos,
+    required String elaboradoPor,
+    String? nota,
+  }) {
+    final subtotal = precio + viaticos;
+    final iva = (subtotal * ivaTasa * 100).roundToDouble() / 100;
+    final total = ((subtotal + iva) * 100).roundToDouble() / 100;
+    return _quotes.doc(id).update({
+      'diagnosticPrice': precio,
+      'travelLabel': _corta(viaticosLabel, 120),
+      'travelPrice': viaticos,
+      'subtotal': subtotal,
+      'iva': iva,
+      'total': total,
+      'status': Estatus.generada,
+      'elaboradoPor': _corta(elaboradoPor, 120),
+      if (nota != null && nota.trim().isNotEmpty)
+        'notaAsesor': _corta(nota, 1000),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<void> aceptar(String id) => _quotes.doc(id).update({
         'status': Estatus.aceptada,
         'updatedAt': FieldValue.serverTimestamp(),

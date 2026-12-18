@@ -114,7 +114,9 @@ Future<Uint8List> generarPdfCotizacion(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'Elaborada automáticamente por el Cotizador iFix · ${formatoFecha(c.creada)}',
+              c.elaboradoPor == null
+                  ? 'Elaborada automáticamente por el Cotizador iFix · ${formatoFecha(c.creada)}'
+                  : 'Elaborada por ${c.elaboradoPor} · ${formatoFecha(c.creada)}',
               style: const pw.TextStyle(fontSize: 8, color: _gris),
             ),
             pw.Text('Página ${ctx.pageNumber} de ${ctx.pagesCount}',
@@ -264,6 +266,12 @@ Future<Uint8List> generarPdfCotizacion(
         total('IVA (16 %)', formatoMoneda(c.iva)),
         pw.Divider(color: _linea),
         total('Total', formatoMoneda(c.total), fuerte: true),
+        if (c.notaAsesor != null) ...[
+          pw.SizedBox(height: 10),
+          etiqueta('NOTA DEL ASESOR'),
+          pw.SizedBox(height: 4),
+          pw.Text(c.notaAsesor!, style: const pw.TextStyle(fontSize: 10)),
+        ],
         pw.SizedBox(height: 16),
 
         // Condiciones

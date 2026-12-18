@@ -1,12 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../widgets/comunes.dart';
 import 'cotizaciones_screen.dart';
 import 'cuenta_screen.dart';
 import 'folios_screen.dart';
+import 'panel_screen.dart';
 
 /// App con sesión iniciada: pestañas Cotizaciones, Mis folios y Cuenta.
 class HomeShell extends StatefulWidget {
@@ -53,6 +55,8 @@ class _HomeShellState extends State<HomeShell> {
               if (perfil == null) {
                 return const PantallaCarga(texto: 'Cargando tu hospital...');
               }
+              final admin = esCorreoAdmin(widget.user.email);
+              if (!admin && _tab > 2) _tab = 0;
               final paginas = [
                 CotizacionesScreen(
                   perfil: perfil,
@@ -60,28 +64,35 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 FoliosScreen(perfil: perfil),
                 CuentaScreen(perfil: perfil),
+                if (admin) PanelScreen(perfil: perfil),
               ];
               return Scaffold(
                 body: IndexedStack(index: _tab, children: paginas),
                 bottomNavigationBar: NavigationBar(
                   selectedIndex: _tab,
                   onDestinationSelected: (i) => setState(() => _tab = i),
-                  destinations: const [
-                    NavigationDestination(
+                  destinations: [
+                    const NavigationDestination(
                       icon: Icon(Icons.request_quote_outlined),
                       selectedIcon: Icon(Icons.request_quote),
                       label: 'Cotizaciones',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.receipt_long_outlined),
                       selectedIcon: Icon(Icons.receipt_long),
                       label: 'Mis folios',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.person_outline),
                       selectedIcon: Icon(Icons.person),
                       label: 'Cuenta',
                     ),
+                    if (admin)
+                      const NavigationDestination(
+                        icon: Icon(Icons.admin_panel_settings_outlined),
+                        selectedIcon: Icon(Icons.admin_panel_settings),
+                        label: 'Panel iFix',
+                      ),
                   ],
                 ),
               );

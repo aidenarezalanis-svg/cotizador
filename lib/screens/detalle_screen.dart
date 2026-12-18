@@ -301,6 +301,19 @@ class _DetalleScreenState extends State<DetalleScreen> {
                                 FilaDato('Total', formatoMoneda(c.total),
                                     fuerte: true),
                                 const SizedBox(height: 8),
+                                if (c.notaAsesor != null) ...[
+                                  Text('Nota de iFix: ${c.notaAsesor}'),
+                                  const SizedBox(height: 4),
+                                ],
+                                if (c.elaboradoPor != null) ...[
+                                  Text(
+                                    'Elaborada por ${c.elaboradoPor!.split(' (').first}, asesor iFix',
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: IfixColors.onSurfaceVariant),
+                                  ),
+                                  const SizedBox(height: 4),
+                                ],
                                 Text(
                                   'Vigencia: $vigenciaDias días · $condicionesPago'
                                   '${catalogoPreciosDemo ? ' · Precios de demostración' : ''}',

@@ -21,6 +21,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Equipo interno de iFix (panel de cotizaciones).
+    // Mantener igual a `correosAdmin` en lib/config.dart.
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email in ['rosi.ifix@example.com', 'oscar.ifix@example.com'];
+    }
+
     // MVP hackatón: cuentas con correo y contraseña sin verificación de correo.
     // Para producción, volver a exigir request.auth.token.email_verified == true.
     function isVerifiedUser() {
@@ -82,6 +89,7 @@ service cloud.firestore {
           'diagnosticConcept', 'diagnosticCode', 'diagnosticPrice',
           'travelLabel', 'travelPrice', 'subtotal', 'iva', 'total',
           'status', 'ingresoContact', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions',
+          'elaboradoPor', 'notaAsesor',
           'createdAt', 'updatedAt'
         ])
         && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
@@ -112,6 +120,8 @@ service cloud.firestore {
         && (!('ingresoAddress' in data) || isValidOptionalString(data.ingresoAddress, 1, 200))
         && (!('ingresoArea' in data) || isValidOptionalString(data.ingresoArea, 1, 150))
         && (!('ingresoInstructions' in data) || isValidOptionalString(data.ingresoInstructions, 1, 1000))
+        && (!('elaboradoPor' in data) || isValidOptionalString(data.elaboradoPor, 1, 120))
+        && (!('notaAsesor' in data) || isValidOptionalString(data.notaAsesor, 1, 1000))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -161,10 +171,29 @@ service cloud.firestore {
     match /quotes/{quoteId} {
       allow get: if isValidId(quoteId)
         && isSignedIn()
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
 
       allow list: if isSignedIn()
-        && resource.data.ownerId == request.auth.uid;
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      // Panel iFix: el asesor pone precio a una solicitud "En revisión".
+      allow update: if isAdmin()
+        && isValidId(quoteId)
+        && existing().status == 'pendiente_asesor'
+        && incoming().status == 'generada'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'diagnosticPrice', 'travelLabel', 'travelPrice', 'subtotal', 'iva', 'total',
+          'status', 'elaboradoPor', 'notaAsesor', 'updatedAt'
+        ])
+        && incoming().diagnosticPrice is number && incoming().diagnosticPrice >= 0
+        && incoming().travelLabel is string && incoming().travelLabel.size() >= 1 && incoming().travelLabel.size() <= 120
+        && incoming().travelPrice is number && incoming().travelPrice >= 0
+        && incoming().subtotal is number && incoming().subtotal >= 0
+        && incoming().iva is number && incoming().iva >= 0
+        && incoming().total is number && incoming().total >= 0
+        && isValidOptionalString(incoming().elaboradoPor, 1, 120)
+        && (!('notaAsesor' in incoming()) || isValidOptionalString(incoming().notaAsesor, 1, 1000))
+        && incoming().updatedAt == request.time;
 
       allow create: if isVerifiedUser()
         && isValidId(quoteId)

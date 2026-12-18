@@ -233,9 +233,17 @@ class Aviso extends StatelessWidget {
 
 /// Tarjeta de un folio en las listas.
 class TarjetaFolio extends StatelessWidget {
-  const TarjetaFolio({super.key, required this.c, required this.onTap});
+  const TarjetaFolio({
+    super.key,
+    required this.c,
+    required this.onTap,
+    this.subtitulo,
+  });
   final Cotizacion c;
   final VoidCallback onTap;
+
+  /// Línea extra (en el Panel iFix: hospital y ciudad).
+  final String? subtitulo;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -263,6 +271,15 @@ class TarjetaFolio extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      if (subtitulo != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitulo!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
                       const SizedBox(height: 2),
                       Text(
                         formatoFecha(c.creada),

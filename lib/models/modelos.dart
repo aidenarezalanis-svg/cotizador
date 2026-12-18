@@ -161,6 +161,8 @@ class Cotizacion {
     this.ingresoAddress,
     this.ingresoArea,
     this.ingresoInstructions,
+    this.elaboradoPor,
+    this.notaAsesor,
   });
 
   final String id;
@@ -193,6 +195,10 @@ class Cotizacion {
   final String? ingresoAddress;
   final String? ingresoArea;
   final String? ingresoInstructions;
+
+  /// Asesor de iFix que puso el precio (trazabilidad).
+  final String? elaboradoPor;
+  final String? notaAsesor;
 
   bool get esPreventivo => serviceType == 'preventivo';
   bool get esCorrectivo => serviceType == 'correctivo';
@@ -248,6 +254,8 @@ class Cotizacion {
       ingresoAddress: opt(d['ingresoAddress']),
       ingresoArea: opt(d['ingresoArea']),
       ingresoInstructions: opt(d['ingresoInstructions']),
+      elaboradoPor: opt(d['elaboradoPor']),
+      notaAsesor: opt(d['notaAsesor']),
     );
   }
 }
