@@ -35,13 +35,18 @@ class _ModalidadScreenState extends State<ModalidadScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const LinearProgressIndicator(value: 1 / 3),
-              const SizedBox(height: 16),
               Text('¿Qué equipo necesitas revisar?',
                   style: Theme.of(context)
                       .textTheme
-                      .titleLarge
+                      .headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Text(
+                esCorrectivo(widget.seccion.id)
+                    ? 'Un asesor de iFix te enviará el precio.'
+                    : 'Verás el precio desde ahora; sin sorpresas.',
+                style: const TextStyle(color: IfixColors.onSurfaceVariant),
+              ),
               const SizedBox(height: 16),
               GridView.count(
                 crossAxisCount: 2,
@@ -62,22 +67,6 @@ class _ModalidadScreenState extends State<ModalidadScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              esCorrectivo(widget.seccion.id)
-                  ? const Aviso(
-                      icono: Icons.info_outline,
-                      titulo: 'El correctivo lo cotiza un asesor de iFix.',
-                      texto:
-                          'El precio depende de la falla y las refacciones; te enviaremos la cotización por correo.',
-                      fondo: IfixColors.surfaceVariant,
-                      color: IfixColors.onSurface,
-                    )
-                  : const Aviso(
-                      icono: Icons.info_outline,
-                      titulo: 'Las 6 modalidades generan cotización automática.',
-                      texto: 'La opción Otro se turna a un asesor de iFix.',
-                      fondo: IfixColors.surfaceVariant,
-                      color: IfixColors.onSurface,
-                    ),
             ],
           ),
         ),

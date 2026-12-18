@@ -17,14 +17,50 @@ const _meses = [
 
 String formatoFecha(DateTime d) => '${d.day} ${_meses[d.month - 1]} ${d.year}';
 
+/// Mensaje breve abajo de la pantalla. Los avisos de "error" usan un tono
+/// suave (no rojo) y un ícono, para no asustar al usuario.
 void mostrarMensaje(BuildContext context, String texto, {bool error = false}) {
-  ScaffoldMessenger.of(context).showSnackBar(
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
     SnackBar(
-      content: Text(texto),
-      backgroundColor: error ? IfixColors.error : null,
       behavior: SnackBarBehavior.floating,
+      backgroundColor: error ? IfixColors.warning : IfixColors.onSurface,
+      duration: Duration(seconds: error ? 5 : 3),
+      content: Row(children: [
+        Icon(
+          error ? Icons.info_outline : Icons.check_circle_outline,
+          color: error ? IfixColors.onWarning : Colors.white,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            texto,
+            style: TextStyle(
+                color: error ? IfixColors.onWarning : Colors.white),
+          ),
+        ),
+      ]),
     ),
   );
+}
+
+/// Traduce un error técnico a algo que una persona entiende y puede resolver.
+String mensajeAmigable(Object error, String queIntentabamos) {
+  final t = '$error'.toLowerCase();
+  final String ayuda;
+  if (t.contains('network') ||
+      t.contains('unavailable') ||
+      t.contains('socket') ||
+      t.contains('timeout') ||
+      t.contains('failed host lookup')) {
+    ayuda = 'Parece que no hay internet. Revisa tu conexión e inténtalo de nuevo.';
+  } else if (t.contains('permission-denied') || t.contains('permission_denied')) {
+    ayuda = 'Tu sesión no tiene permiso para esto. Cierra sesión, vuelve a entrar e inténtalo otra vez.';
+  } else {
+    ayuda = 'Inténtalo de nuevo en un momento. Si sigue pasando, escríbenos.';
+  }
+  return '$queIntentabamos. $ayuda';
 }
 
 /// Ancho máximo para que en web/tablet se vea como app móvil.
@@ -35,6 +71,7 @@ class Contenedor extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
         alignment: Alignment.topCenter,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: child,
@@ -342,5 +379,190 @@ class LogoIfix extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(Icons.biotech, color: Colors.white, size: size * 0.55),
+      );
+}
+
+/// Línea de estado de una cotización: Solicitud → Cotización → Aceptada → Ingreso.
+/// Le dice al cliente en qué paso va y qué sigue.
+class LineaEstado extends StatelessWidget {
+  const LineaEstado({super.key, required this.c});
+  final Cotizacion c;
+
+  static const _pasos = ['Solicitud', 'Cotización', 'Aceptada', 'Ingreso'];
+
+  /// Pasos ya completados (0 a 4).
+  int get _completados => switch (c.status) {
+        Estatus.pendienteAsesor => 1,
+        Estatus.generada => 2,
+        Estatus.aceptada => 3,
+        Estatus.confirmada => 4,
+        _ => 0,
+      };
+
+  String get _queSigue => switch (c.status) {
+        Estatus.pendienteAsesor =>
+          'Un asesor de iFix está preparando tu precio. Te avisamos por correo en cuanto esté listo.',
+        Estatus.generada =>
+          'Tu cotización está lista. Revísala y dinos si seguimos con el servicio.',
+        Estatus.aceptada =>
+          'Solo faltan los datos para que nuestro ingeniero pueda entrar al hospital.',
+        Estatus.confirmada =>
+          '¡Todo listo! iFix te contactará para agendar la visita.',
+        _ => 'Esta cotización se canceló. Puedes pedir una nueva cuando quieras.',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final cancelada = c.status == Estatus.cancelada;
+    final hechos = _completados;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < _pasos.length; i++) ...[
+                  Expanded(
+                    child: Column(children: [
+                      _Punto(
+                        hecho: !cancelada && i < hechos,
+                        actual: !cancelada && i == hechos,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _pasos[i],
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: (!cancelada && i == hechos)
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: (!cancelada && i <= hechos)
+                              ? IfixColors.onSurface
+                              : IfixColors.outline,
+                        ),
+                      ),
+                    ]),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: cancelada
+                    ? IfixColors.surfaceContainer
+                    : IfixColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    cancelada ? Icons.cancel_outlined : Icons.lightbulb_outline,
+                    size: 20,
+                    color: cancelada ? IfixColors.outline : IfixColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_queSigue)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Punto extends StatelessWidget {
+  const _Punto({required this.hecho, required this.actual});
+  final bool hecho;
+  final bool actual;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: hecho
+              ? IfixColors.secondary
+              : actual
+                  ? IfixColors.primary
+                  : Colors.white,
+          border: Border.all(
+            color: hecho || actual ? Colors.transparent : IfixColors.outlineVariant,
+            width: 2,
+          ),
+        ),
+        child: hecho
+            ? const Icon(Icons.check, size: 16, color: Colors.white)
+            : actual
+                ? const Icon(Icons.more_horiz, size: 16, color: Colors.white)
+                : null,
+      );
+}
+
+/// Encabezado de cada paso del asistente: "Paso 2 de 4" + pregunta grande.
+class EncabezadoPaso extends StatelessWidget {
+  const EncabezadoPaso({
+    super.key,
+    required this.paso,
+    required this.total,
+    required this.pregunta,
+    this.ayuda,
+  });
+  final int paso;
+  final int total;
+  final String pregunta;
+  final String? ayuda;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Paso $paso de $total',
+              style: const TextStyle(
+                  color: IfixColors.primary, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(
+            pregunta,
+            style: Theme.of(context)
+                .textTheme
+                .headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          if (ayuda != null) ...[
+            const SizedBox(height: 6),
+            Text(ayuda!,
+                style: const TextStyle(color: IfixColors.onSurfaceVariant)),
+          ],
+          const SizedBox(height: 20),
+        ],
+      );
+}
+
+/// Pista amable cuando falta algo en un paso (en lugar de un error rojo).
+class PistaAmable extends StatelessWidget {
+  const PistaAmable(this.texto, {super.key});
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(children: [
+          const Icon(Icons.info_outline, size: 18, color: IfixColors.onWarning),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(texto,
+                style: const TextStyle(color: IfixColors.onWarning)),
+          ),
+        ]),
       );
 }

@@ -242,6 +242,51 @@ String conceptoServicio(Modalidad m, String servicio) {
   return '${nombreServicio(servicio)} ${m.label} (${codigoServicio(m, servicio)})';
 }
 
+/// Nombre del equipo según la modalidad (así no hay que preguntarlo).
+String equipoGenerico(Modalidad m) => switch (m.id) {
+      'resonancia' => 'Resonador magnético',
+      'tomografia' => 'Tomógrafo',
+      'mastografia' => 'Mastógrafo',
+      'rayos_x' => 'Equipo de Rayos X',
+      'medicina_nuclear' => 'Equipo de Medicina nuclear',
+      'densitometria' => 'Densitómetro óseo',
+      _ => '',
+    };
+
+/// Marcas de equipo médico para el buscador (las más comunes primero).
+const List<String> marcasEquipo = [
+  'Siemens Healthineers',
+  'GE HealthCare',
+  'Philips',
+  'Canon Medical',
+  'Hologic',
+  'Fujifilm',
+  'Toshiba',
+  'Hitachi',
+  'Samsung',
+  'Mindray',
+  'Carestream',
+  'Agfa',
+  'Shimadzu',
+  'Konica Minolta',
+  'United Imaging',
+  'Esaote',
+  'Planmed',
+  'Neusoft',
+  'Mediso',
+  'Spectrum Dynamics',
+];
+
+/// Síntomas comunes para describir la falla con un toque.
+const List<String> sintomasFrecuentes = [
+  'No enciende',
+  'Muestra un código de error',
+  'Imagen con artefactos o ruido',
+  'Falla intermitente',
+  'Ruido o vibración extraña',
+  'Se detiene a mitad del estudio',
+];
+
 Modalidad modalidadPorId(String id) =>
     modalidades.firstWhere((m) => m.id == id, orElse: () => modalidades[1]);
 

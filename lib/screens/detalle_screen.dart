@@ -32,23 +32,30 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   /// null = sin intento; 'enviando'; 'enviado'; otro texto = error.
   String? _correo;
-  bool _correoIntentado = false;
 
   Future<void> _enviarCorreo(Cotizacion c) async {
-    _correoIntentado = true;
     setState(() => _correo = 'enviando');
     final error =
         await enviarCotizacionPorCorreo(c, nombreCliente: widget.perfil.displayName);
     if (!mounted) return;
     setState(() => _correo = error ?? 'enviado');
-    if (error != null) mostrarMensaje(context, error, error: true);
+    mostrarMensaje(
+      context,
+      error == null
+          ? 'Te la enviamos a ${c.notificationEmail}'
+          : 'No pudimos mandar el correo ahorita. Tu cotización sigue guardada aquí; inténtalo en un momento.',
+      error: error != null,
+    );
   }
 
   Future<void> _pdf(Cotizacion c) async {
     try {
       await compartirPdfCotizacion(c, nombreCliente: widget.perfil.displayName);
     } catch (e) {
-      if (mounted) mostrarMensaje(context, 'No se pudo generar el PDF: $e', error: true);
+      if (mounted) {
+        mostrarMensaje(context, mensajeAmigable(e, 'No pudimos generar el PDF'),
+            error: true);
+      }
     }
   }
 
@@ -68,7 +75,10 @@ class _DetalleScreenState extends State<DetalleScreen> {
         mostrarMensaje(context, '¡Listo! Tu servicio quedó confirmado.');
       }
     } catch (e) {
-      if (mounted) mostrarMensaje(context, 'No se pudo continuar: $e', error: true);
+      if (mounted) {
+        mostrarMensaje(context, mensajeAmigable(e, 'No pudimos continuar'),
+            error: true);
+      }
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -78,16 +88,16 @@ class _DetalleScreenState extends State<DetalleScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Cancelar cotización?'),
-        content: Text('El folio ${c.folio} quedará cancelado.'),
+        title: const Text('¿Seguro que quieres cancelarla?'),
+        content: Text(
+            'El folio ${c.folio} quedará cancelado. Puedes pedir una nueva cotización cuando quieras.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Volver')),
+              child: const Text('No, conservarla')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: IfixColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Cancelar cotización'),
+            child: const Text('Sí, cancelar'),
           ),
         ],
       ),
@@ -97,66 +107,12 @@ class _DetalleScreenState extends State<DetalleScreen> {
     try {
       await FirebaseService.instance.cancelar(c.id);
     } catch (e) {
-      if (mounted) mostrarMensaje(context, 'No se pudo cancelar: $e', error: true);
+      if (mounted) {
+        mostrarMensaje(context, mensajeAmigable(e, 'No pudimos cancelarla'),
+            error: true);
+      }
     } finally {
       if (mounted) setState(() => _ocupado = false);
-    }
-  }
-
-  Widget _aviso(Cotizacion c) {
-    switch (c.status) {
-      case Estatus.cancelada:
-        return const Aviso(
-          icono: Icons.cancel_outlined,
-          titulo: 'Cotización cancelada',
-          fondo: IfixColors.surfaceContainer,
-          color: IfixColors.onSurface,
-        );
-      case Estatus.confirmada:
-        return const Aviso(
-          icono: Icons.verified_outlined,
-          titulo: 'Servicio e ingreso confirmados',
-          texto: 'iFix te contactará para agendar la visita.',
-        );
-      case Estatus.pendienteAsesor:
-        return Aviso(
-          icono: Icons.support_agent,
-          titulo: 'Solicitud turnada a un asesor iFix',
-          texto: 'Te enviaremos la cotización a ${c.notificationEmail}.',
-          fondo: IfixColors.warning,
-          color: IfixColors.onWarning,
-        );
-      default:
-        if (_correo == 'enviando') {
-          return Aviso(
-            icono: Icons.forward_to_inbox,
-            titulo: 'Tu cotización está lista',
-            texto: 'Enviándola a ${c.notificationEmail}...',
-          );
-        }
-        if (_correo == 'enviado') {
-          return Aviso(
-            icono: Icons.mark_email_read_outlined,
-            titulo: 'Cotización enviada a tu correo',
-            texto: c.notificationEmail,
-          );
-        }
-        if (_correo != null) {
-          return Aviso(
-            icono: Icons.mail_lock_outlined,
-            titulo: 'Cotización generada; no se pudo enviar el correo',
-            texto: 'Puedes reenviarla con el botón de correo de arriba.',
-            fondo: IfixColors.warning,
-            color: IfixColors.onWarning,
-          );
-        }
-        return Aviso(
-          icono: Icons.request_quote_outlined,
-          titulo: widget.recienCreada
-              ? 'Tu cotización está lista'
-              : 'Cotización generada',
-          texto: 'Correo de notificación: ${c.notificationEmail}',
-        );
     }
   }
 
@@ -178,11 +134,6 @@ class _DetalleScreenState extends State<DetalleScreen> {
             body: const Center(child: CircularProgressIndicator()),
           );
         }
-        if (widget.recienCreada && !_correoIntentado && correoConfigurado) {
-          _correoIntentado = true;
-          WidgetsBinding.instance
-              .addPostFrameCallback((_) => _enviarCorreo(c));
-        }
         final puedeSeguir =
             c.status == Estatus.generada || c.status == Estatus.aceptada;
         final puedeCancelar = puedeSeguir || c.status == Estatus.pendienteAsesor;
@@ -190,30 +141,6 @@ class _DetalleScreenState extends State<DetalleScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Cotización'),
-            actions: [
-              if (!c.esManual && c.status != Estatus.cancelada)
-                IconButton(
-                  tooltip: 'Descargar PDF',
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  onPressed: () => _pdf(c),
-                ),
-              if (c.status != Estatus.cancelada)
-                IconButton(
-                  tooltip: 'Enviar por correo',
-                  icon: const Icon(Icons.forward_to_inbox),
-                  onPressed: _correo == 'enviando'
-                      ? null
-                      : () {
-                          if (!correoConfigurado) {
-                            mostrarMensaje(context,
-                                'Configura EmailJS en lib/services/correo_service.dart',
-                                error: true);
-                            return;
-                          }
-                          _enviarCorreo(c);
-                        },
-                ),
-            ],
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -221,7 +148,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _aviso(c),
+                  LineaEstado(c: c),
                   const SizedBox(height: 16),
                   Card(
                     child: Padding(
@@ -325,6 +252,38 @@ class _DetalleScreenState extends State<DetalleScreen> {
                             ),
                     ),
                   ),
+                  if (!c.esManual && c.status != Estatus.cancelada) ...[
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pdf(c),
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: const Text('Descargar PDF'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _correo == 'enviando'
+                              ? null
+                              : () {
+                                  if (!correoConfigurado) {
+                                    mostrarMensaje(context,
+                                        'El envío por correo aún no está disponible.',
+                                        error: true);
+                                    return;
+                                  }
+                                  _enviarCorreo(c);
+                                },
+                          icon: const Icon(Icons.forward_to_inbox),
+                          label: Text(_correo == 'enviando'
+                              ? 'Enviando...'
+                              : 'Reenviar correo'),
+                        ),
+                      ),
+                    ]),
+                  ],
                   if (c.status == Estatus.confirmada) ...[
                     const SizedBox(height: 12),
                     Card(
@@ -363,11 +322,13 @@ class _DetalleScreenState extends State<DetalleScreen> {
                         if (puedeSeguir)
                           FilledButton(
                             onPressed: _ocupado ? null : () => _seguir(c),
-                            child: const Text('Seguir con el servicio'),
+                            child: Text(c.status == Estatus.aceptada
+                                ? 'Completar datos de ingreso'
+                                : 'Aceptar y continuar'),
                           ),
                         if (puedeCancelar) ...[
-                          const SizedBox(height: 8),
-                          OutlinedButton(
+                          const SizedBox(height: 4),
+                          TextButton(
                             onPressed: _ocupado ? null : () => _cancelar(c),
                             child: const Text('Cancelar cotización'),
                           ),

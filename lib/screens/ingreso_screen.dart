@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
+import '../theme.dart';
 import '../widgets/comunes.dart';
 
 /// Paso final: datos para que el ingeniero pueda entrar al hospital.
@@ -54,7 +55,8 @@ class _IngresoScreenState extends State<IngresoScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _enviando = false);
-        mostrarMensaje(context, 'No se pudieron guardar los datos: $e',
+        mostrarMensaje(
+            context, mensajeAmigable(e, 'No pudimos guardar tus datos'),
             error: true);
       }
     }
@@ -73,8 +75,9 @@ class _IngresoScreenState extends State<IngresoScreen> {
             hintText: ayuda,
             prefixIcon: icono == null ? null : Icon(icono),
           ),
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Campo obligatorio' : null,
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? 'Nos falta este dato para que el ingeniero pueda llegar'
+              : null,
         ),
       );
 
@@ -89,19 +92,24 @@ class _IngresoScreenState extends State<IngresoScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const LinearProgressIndicator(value: 1),
-                  const SizedBox(height: 16),
-                  Text('Folio ${widget.cotizacion.folio}',
-                      style: const TextStyle(fontFamily: 'monospace')),
-                  const SizedBox(height: 4),
+                  const Text('Último paso',
+                      style: TextStyle(
+                          color: IfixColors.primary,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
                   Text(
                     '¿Cómo llega nuestro ingeniero?',
                     style: Theme.of(context)
                         .textTheme
-                        .titleLarge
+                        .headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Ya prellenamos lo que sabemos. Folio ${widget.cotizacion.folio}.',
+                    style: const TextStyle(color: IfixColors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 20),
                   _campo(_hospital, 'Nombre del hospital',
                       icono: Icons.local_hospital_outlined),
                   _campo(_contacto, 'Persona de contacto',
@@ -113,9 +121,30 @@ class _IngresoScreenState extends State<IngresoScreen> {
                   _campo(_lugar, 'Lugar de atención',
                       ayuda: 'Ej. Imagenología, planta baja, sala 2',
                       icono: Icons.meeting_room_outlined),
-                  _campo(_instrucciones, 'Datos o instrucciones de ingreso',
+                  _campo(_instrucciones, 'Instrucciones de ingreso',
                       ayuda: 'Horario, acceso, identificación, equipo de protección...',
-                      lineas: 4),
+                      lineas: 3),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in const [
+                        'Entrada por recepción principal',
+                        'Presentar identificación oficial',
+                        'Horario de 8:00 a 18:00',
+                        'Requiere equipo de protección',
+                      ])
+                        ActionChip(
+                          avatar: const Icon(Icons.add, size: 16),
+                          label: Text(s),
+                          onPressed: () => setState(() {
+                            if (_instrucciones.text.contains(s)) return;
+                            final t = _instrucciones.text.trim();
+                            _instrucciones.text = t.isEmpty ? s : '$t. $s';
+                          }),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -132,7 +161,7 @@ class _IngresoScreenState extends State<IngresoScreen> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Confirmar y terminar'),
+                  : const Text('Confirmar servicio'),
             ),
           ),
         ),

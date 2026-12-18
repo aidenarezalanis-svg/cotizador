@@ -87,7 +87,7 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
       );
     } catch (e) {
       if (mounted) {
-        mostrarMensaje(context, 'No se pudo guardar: $e', error: true);
+        mostrarMensaje(context, mensajeAmigable(e, 'No pudimos guardar la cotización'), error: true);
       }
     } finally {
       if (mounted) setState(() => _enviando = false);

@@ -45,7 +45,7 @@ class _CuentaScreenState extends State<CuentaScreen> {
       );
       if (mounted) mostrarMensaje(context, 'Datos guardados.');
     } catch (e) {
-      if (mounted) mostrarMensaje(context, 'No se pudo guardar: $e', error: true);
+      if (mounted) mostrarMensaje(context, mensajeAmigable(e, 'No pudimos guardar tus datos'), error: true);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
