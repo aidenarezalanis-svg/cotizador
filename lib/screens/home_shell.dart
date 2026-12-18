@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../config.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../widgets/comunes.dart';
@@ -24,12 +23,16 @@ class _HomeShellState extends State<HomeShell> {
   late final Stream<Perfil?> _perfil =
       FirebaseService.instance.perfil(widget.user.uid);
   Perfil? _ultimoPerfil;
+  bool _admin = false;
   int _tab = 0;
 
   @override
   void initState() {
     super.initState();
     _listo = FirebaseService.instance.asegurarPerfil(widget.user);
+    FirebaseService.instance.esAdmin(widget.user.uid).then((v) {
+      if (mounted && v) setState(() => _admin = true);
+    });
   }
 
   @override
@@ -55,7 +58,7 @@ class _HomeShellState extends State<HomeShell> {
               if (perfil == null) {
                 return const PantallaCarga(texto: 'Cargando tu hospital...');
               }
-              final admin = esCorreoAdmin(widget.user.email);
+              final admin = _admin;
               if (!admin && _tab > 2) _tab = 0;
               final paginas = [
                 CotizacionesScreen(
@@ -80,7 +83,7 @@ class _HomeShellState extends State<HomeShell> {
                     const NavigationDestination(
                       icon: Icon(Icons.receipt_long_outlined),
                       selectedIcon: Icon(Icons.receipt_long),
-                      label: 'Mis folios',
+                      label: 'Mis cotizaciones',
                     ),
                     const NavigationDestination(
                       icon: Icon(Icons.person_outline),

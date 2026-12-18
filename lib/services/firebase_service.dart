@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../config.dart';
 import '../data/catalogo.dart';
@@ -223,6 +224,23 @@ class FirebaseService {
   }
 
   // ------------------------------------------------------------ Panel iFix
+
+  /// true si el usuario tiene documento en `admins/{uid}`.
+  /// Las reglas solo dejan leer el propio documento.
+  Future<bool> esAdmin(String uid) async {
+    try {
+      final d = await db.collection('admins').doc(uid).get();
+      if (!d.exists) {
+        debugPrint('[esAdmin] uid=$uid db=${db.databaseId}: doc no existe '
+            '(admins/$uid)');
+      }
+      return d.exists;
+    } catch (e) {
+      debugPrint('[esAdmin] uid=$uid db=${db.databaseId}: error al leer '
+          'admins/$uid -> $e');
+      return false;
+    }
+  }
 
   /// Todas las cotizaciones (solo equipo interno).
   Stream<List<Cotizacion>> todasLasCotizaciones() => _quotes

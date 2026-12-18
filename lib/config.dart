@@ -3,12 +3,5 @@
 const String firestoreDatabaseId =
     'ai-studio-02160c03-ef65-4701-b003-851938c01fdf';
 
-/// Correos del equipo interno de iFix que ven el Panel iFix.
-/// Mantener igual a la función isAdmin() de firestore.rules.
-const List<String> correosAdmin = [
-  'rosi.ifix@example.com',
-  'oscar.ifix@example.com',
-];
-
-bool esCorreoAdmin(String? correo) =>
-    correo != null && correosAdmin.contains(correo.trim().toLowerCase());
+// El equipo interno de iFix (Panel iFix) se define en Firestore, en la
+// colección `admins/{uid}`, y se administra desde la consola de Firebase.

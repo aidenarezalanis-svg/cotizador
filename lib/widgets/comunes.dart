@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -140,15 +142,18 @@ class EstadoChip extends StatelessWidget {
 }
 
 /// Muestra una foto guardada como data URL.
+/// Con [ampliable], un toque la abre en grande (con zoom de pellizco).
 class FotoDataUrl extends StatelessWidget {
-  const FotoDataUrl(this.url, {super.key, this.size = 88});
+  const FotoDataUrl(this.url,
+      {super.key, this.size = 88, this.ampliable = false});
   final String url;
   final double size;
+  final bool ampliable;
 
   @override
   Widget build(BuildContext context) {
     final bytes = FirebaseService.desdeDataUrl(url);
-    return ClipRRect(
+    final miniatura = ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         width: size,
@@ -162,7 +167,57 @@ class FotoDataUrl extends StatelessWidget {
             : Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
       ),
     );
+    if (!ampliable || bytes == null) return miniatura;
+    return Semantics(
+      button: true,
+      label: 'Ver foto en grande',
+      child: GestureDetector(
+        onTap: () => showDialog<void>(
+          context: context,
+          barrierColor: Colors.black,
+          builder: (_) => FotoEnGrande(bytes),
+        ),
+        child: miniatura,
+      ),
+    );
   }
+}
+
+/// Foto a pantalla completa: pellizca para hacer zoom; toca la foto
+/// o la X para cerrar.
+class FotoEnGrande extends StatelessWidget {
+  const FotoEnGrande(this.bytes, {super.key});
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: Center(
+                    child: Image.memory(bytes, fit: BoxFit.contain),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  tooltip: 'Cerrar',
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 class TituloSeccion extends StatelessWidget {

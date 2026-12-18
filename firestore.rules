@@ -21,11 +21,55 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Equipo interno de iFix (panel de cotizaciones).
-    // Mantener igual a `correosAdmin` en lib/config.dart.
+    // Equipo interno de iFix: SOLO quien tenga un documento en /admins/{uid}.
+    // Esos documentos se crean a mano en la consola de Firebase; nadie puede
+    // crearlos desde la app, así que registrarse con un correo no da acceso.
     function isAdmin() {
       return isSignedIn()
-        && request.auth.token.email in ['rosi.ifix@example.com', 'oscar.ifix@example.com'];
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ---- Precios del catálogo (mantener igual a lib/data/catalogo.dart) ----
+    function precioCatalogo(servicio, modalidad) {
+      return {
+        'diagnostico': {
+          'resonancia': 12500, 'tomografia': 8500, 'mastografia': 5400,
+          'rayos_x': 3800, 'medicina_nuclear': 14200, 'densitometria': 4200
+        },
+        'preventivo': {
+          'resonancia': 18500, 'tomografia': 14000, 'mastografia': 7800,
+          'rayos_x': 5200, 'medicina_nuclear': 16500, 'densitometria': 6000
+        }
+      }[servicio][modalidad];
+    }
+
+    function esViaticoValido(monto) {
+      return monto in [1200, 2100, 3200, 3900];
+    }
+
+    // subtotal = servicio + viáticos; IVA 16 %; total = subtotal + IVA.
+    function totalesCuadran(data) {
+      return data.subtotal == data.diagnosticPrice + data.travelPrice
+        && math.abs(data.iva - data.subtotal * 0.16) < 0.01
+        && math.abs(data.total - (data.subtotal + data.iva)) < 0.01;
+    }
+
+    // Al crear: las automáticas llevan precio de catálogo; correctivo y "Otro"
+    // llegan en cero y en revisión, para que las cotice un ingeniero de iFix.
+    function precioAlCrearValido(data) {
+      return (
+          data.serviceType in ['diagnostico', 'preventivo']
+          && data.modalityId != 'otro'
+          && data.status == 'generada'
+          && data.diagnosticPrice == precioCatalogo(data.serviceType, data.modalityId)
+          && esViaticoValido(data.travelPrice)
+          && totalesCuadran(data)
+        ) || (
+          (data.serviceType == 'correctivo' || data.modalityId == 'otro')
+          && data.status == 'pendiente_asesor'
+          && data.diagnosticPrice == 0 && data.travelPrice == 0
+          && data.subtotal == 0 && data.iva == 0 && data.total == 0
+        );
     }
 
     // MVP hackatón: cuentas con correo y contraseña sin verificación de correo.
@@ -168,6 +212,11 @@ service cloud.firestore {
     }
 
     // --- Collection: quotes ---
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
     match /quotes/{quoteId} {
       allow get: if isValidId(quoteId)
         && isSignedIn()
@@ -191,6 +240,8 @@ service cloud.firestore {
         && incoming().subtotal is number && incoming().subtotal >= 0
         && incoming().iva is number && incoming().iva >= 0
         && incoming().total is number && incoming().total >= 0
+        && incoming().diagnosticPrice > 0
+        && totalesCuadran(incoming())
         && isValidOptionalString(incoming().elaboradoPor, 1, 120)
         && (!('notaAsesor' in incoming()) || isValidOptionalString(incoming().notaAsesor, 1, 1000))
         && incoming().updatedAt == request.time;
@@ -199,6 +250,9 @@ service cloud.firestore {
         && isValidId(quoteId)
         && isValidQuote(incoming())
         && incoming().status in ['generada', 'pendiente_asesor']
+        && precioAlCrearValido(incoming())
+        && !('elaboradoPor' in incoming())
+        && !('notaAsesor' in incoming())
         && !('ingresoContact' in incoming())
         && !('ingresoAddress' in incoming())
         && !('ingresoArea' in incoming())

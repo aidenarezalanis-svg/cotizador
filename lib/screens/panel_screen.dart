@@ -101,7 +101,7 @@ class _PanelScreenState extends State<PanelScreen> {
                   padding: const EdgeInsets.all(24),
                   child: Text(
                     'No se pudieron cargar las cotizaciones.\n'
-                    '¿Subiste las reglas nuevas y tu correo está en la lista de administradores?\n\n${snap.error}',
+                    '¿Subiste las reglas nuevas y tu usuario está en la colección admins?\n\n${snap.error}',
                     textAlign: TextAlign.center,
                   ),
                 ),

@@ -1,1 +1,30 @@
-{"firestore":[{"database":"ai-studio-02160c03-ef65-4701-b003-851938c01fdf","rules":"firestore.rules"}],"hosting":{"public":"build/web","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]},"flutter":{"platforms":{"android":{"default":{"projectId":"gen-lang-client-0077374205","appId":"1:858956108571:android:9e9b799ab4d182e531f9be","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"gen-lang-client-0077374205","configurations":{"android":"1:858956108571:android:9e9b799ab4d182e531f9be","web":"1:858956108571:web:d6d871ae8b32b56631f9be"}}}}}}
+{
+  "firestore": [
+    {
+      "database": "ai-studio-02160c03-ef65-4701-b003-851938c01fdf",
+      "rules": "firestore.rules"
+    }
+  ],
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
+}

@@ -268,7 +268,7 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
                               const SizedBox(height: 12),
                               Wrap(spacing: 8, runSpacing: 8, children: [
                                 for (final f in c.photoUrls)
-                                  FotoDataUrl(f, size: 96),
+                                  FotoDataUrl(f, size: 96, ampliable: true),
                               ]),
                             ],
                           ],

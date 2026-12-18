@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:ifix_cotizador/widgets/comunes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ifix_cotizador/data/catalogo.dart';
 
@@ -64,5 +67,42 @@ void main() {
       fecha: DateTime(2026, 12, 18),
     );
     expect(base, 'MCMRCDI181226');
+  });
+
+  test('viáticos por zona', () {
+    expect(calcularViaticos('CDMX').precio, 1200);
+    expect(calcularViaticos('Querétaro').precio, 2100);
+    expect(calcularViaticos('Monterrey').precio, 3200);
+    expect(calcularViaticos('Mérida').precio, 3900);
+  });
+
+  test('los errores se explican sin tecnicismos', () {
+    final red = mensajeAmigable(Exception('[cloud_firestore/unavailable]'),
+        'No pudimos enviar tu solicitud');
+    expect(red, contains('no hay internet'));
+    expect(red, isNot(contains('cloud_firestore')));
+    final permiso = mensajeAmigable(Exception('permission-denied'), 'No pudimos guardar');
+    expect(permiso, contains('Cierra sesión'));
+  });
+
+  test('los precios de firestore.rules coinciden con el catálogo', () {
+    // Si cambias un precio en catalogo.dart, esta prueba te avisa que también
+    // hay que cambiarlo en firestore.rules (función precioCatalogo).
+    final reglas = File('firestore.rules').readAsStringSync();
+    Map<String, double> leer(String servicio) {
+      final i = reglas.indexOf("'$servicio': {");
+      final bloque = reglas.substring(i, reglas.indexOf('}', i));
+      return {
+        for (final m in RegExp(r"'(\w+)': (\d+)").allMatches(bloque))
+          m.group(1)!: double.parse(m.group(2)!),
+      };
+    }
+
+    final diag = leer('diagnostico');
+    final prev = leer('preventivo');
+    for (final m in modalidades.where((m) => m.autoQuote)) {
+      expect(diag[m.id], m.precioBase, reason: 'diagnóstico ${m.id}');
+      expect(prev[m.id], m.precioPreventivo, reason: 'preventivo ${m.id}');
+    }
   });
 }
