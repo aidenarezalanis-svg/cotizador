@@ -19,6 +19,26 @@ const _meses = [
 
 String formatoFecha(DateTime d) => '${d.day} ${_meses[d.month - 1]} ${d.year}';
 
+/// Títulos al inicio del nombre: "Dra. ", "ING ", "Lic."...
+final _titulos = RegExp(
+  r'^(?:(?:dra?|ing|lic|mtr[oa])(?:\.\s*|\s+|$))+',
+  caseSensitive: false,
+);
+
+/// "Dra. Laura Méndez" → "Hola, Laura". Sin nombre, solo "Hola".
+String saludoPara(String nombreCompleto) {
+  final nombre = nombreCompleto.trim().replaceFirst(_titulos, '');
+  if (nombre.isEmpty) return 'Hola';
+  return 'Hola, ${nombre.split(RegExp(r'\s+')).first}';
+}
+
+/// Texto bajo el saludo: hospital (si hay) y la pregunta.
+String preguntaInicio(String hospital) {
+  const pregunta = '¿Qué necesitas cotizar hoy?';
+  final h = hospital.trim();
+  return h.isEmpty ? pregunta : '$h · $pregunta';
+}
+
 /// Mensaje breve abajo de la pantalla. Los avisos de "error" usan un tono
 /// suave (no rojo) y un ícono, para no asustar al usuario.
 void mostrarMensaje(BuildContext context, String texto, {bool error = false}) {

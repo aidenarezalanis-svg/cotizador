@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ifix_cotizador/data/catalogo.dart';
 import 'package:ifix_cotizador/models/modelos.dart';
+import 'package:ifix_cotizador/screens/cuenta_screen.dart';
 import 'package:ifix_cotizador/screens/formulario_screen.dart';
+import 'package:ifix_cotizador/widgets/barra_pestanas.dart';
 import 'package:ifix_cotizador/widgets/comunes.dart';
 
 Cotizacion cotizacion({String status = Estatus.generada}) => Cotizacion(
@@ -119,6 +121,188 @@ void main() {
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Paso 2 de 5'), findsOneWidget);
+    });
+  });
+
+  group('Saludo de inicio', () {
+    test('salta el título y usa el primer nombre', () {
+      const casos = {
+        'Dra. Laura Méndez': 'Hola, Laura',
+        'DR Juan Pérez': 'Hola, Juan',
+        'ing. Ana': 'Hola, Ana',
+        'Lic Sofía Ruiz': 'Hola, Sofía',
+        'Mtro. Luis': 'Hola, Luis',
+        'mtra Eva': 'Hola, Eva',
+        '  Vale   Nares ': 'Hola, Vale',
+        'Drake Solís': 'Hola, Drake',
+        'Ingrid Mora': 'Hola, Ingrid',
+        'Dra.': 'Hola',
+        '': 'Hola',
+      };
+      casos.forEach((nombre, saludo) => expect(saludoPara(nombre), saludo));
+    });
+
+    test('el hospital va antes de la pregunta solo si existe', () {
+      expect(preguntaInicio('Hospital Central'),
+          'Hospital Central · ¿Qué necesitas cotizar hoy?');
+      expect(preguntaInicio(' '), '¿Qué necesitas cotizar hoy?');
+    });
+  });
+
+  group('Cuenta', () {
+    Future<void> abrir(WidgetTester t) =>
+        t.pumpWidget(const MaterialApp(home: CuentaScreen(perfil: perfil)));
+
+    testWidgets('abre en modo lectura', (t) async {
+      await abrir(t);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.text('Correo para cotizaciones'), findsOneWidget);
+      expect(find.text('Cuernavaca'), findsOneWidget);
+      expect(find.text('Guardar cambios'), findsNothing);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+    });
+
+    testWidgets('cancelar descarta lo escrito', (t) async {
+      await abrir(t);
+      await t.tap(find.text('Editar'));
+      await t.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNWidgets(4));
+      expect(find.text('Cerrar sesión').hitTestable(), findsOneWidget);
+
+      await t.enterText(find.byType(TextFormField).last, 'Toluca');
+      await t.ensureVisible(find.text('Cancelar'));
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
+      expect(find.text('Toluca'), findsNothing);
+      expect(find.text('Cuernavaca'), findsOneWidget);
+
+      await t.tap(find.text('Editar'));
+      await t.pumpAndSettle();
+      expect(find.text('Toluca'), findsNothing);
+      expect(find.text('Cuernavaca'), findsOneWidget);
+    });
+
+    testWidgets('no guarda si falta un dato obligatorio', (t) async {
+      await abrir(t);
+      await t.tap(find.text('Editar'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextFormField).first, ' ');
+      await t.ensureVisible(find.text('Guardar cambios'));
+      await t.tap(find.text('Guardar cambios'));
+      await t.pumpAndSettle();
+      expect(find.text('Campo obligatorio'), findsOneWidget);
+      expect(find.text('Guardar cambios'), findsOneWidget);
+    });
+  });
+
+  group('Barra de pestañas', () {
+    const nombres = ['Cotizaciones', 'Mis cotizaciones', 'Cuenta', 'Panel iFix'];
+
+    Future<void> abrir(WidgetTester t, int cuantas,
+        {bool sinAnimacion = false}) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 740);
+      addTearDown(t.view.reset);
+      var activa = 0;
+      await t.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: sinAnimacion),
+          child: child!,
+        ),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            bottomNavigationBar: BarraPestanas(
+              activa: activa,
+              onCambiar: (i) => setState(() => activa = i),
+              pestanas: [
+                for (final n in nombres.take(cuantas))
+                  PestanaBarra(
+                      icono: Icons.circle_outlined,
+                      iconoActivo: Icons.circle,
+                      nombre: n),
+              ],
+            ),
+          ),
+        ),
+      ));
+    }
+
+    Rect marco(WidgetTester t, int i) =>
+        t.getRect(find.byType(AnimatedContainer).at(i));
+
+    for (final cuantas in [3, 4]) {
+      testWidgets('caben $cuantas pestañas en 360 dp', (t) async {
+        final semantica = t.ensureSemantics();
+        await abrir(t, cuantas);
+        for (var i = cuantas - 1; i >= 0; i--) {
+          await t.tap(find.byTooltip(nombres[i]));
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+          for (var j = 0; j < cuantas; j++) {
+            expect(marco(t, j).width, j == i ? greaterThan(48) : 48);
+          }
+
+          // Solo la activa muestra texto; las demás, tooltip.
+          expect(find.text(nombres[i]), findsOneWidget);
+          expect(find.byType(Tooltip), findsNWidgets(cuantas - 1));
+          for (var j = 0; j < cuantas; j++) {
+            final nodo = find.bySemanticsLabel(nombres[j]);
+            expect(
+                t.getSemantics(nodo),
+                isSemantics(
+                    label: nombres[j], isButton: true, isSelected: j == i));
+            final area = t.getSize(nodo);
+            expect(area.width, greaterThanOrEqualTo(48));
+            expect(area.height, greaterThanOrEqualTo(48));
+          }
+        }
+        semantica.dispose();
+      });
+    }
+
+    testWidgets('una crece, la otra se encoge y la vecina se recorre',
+        (t) async {
+      await abrir(t, 3);
+      final inicio = [for (var i = 0; i < 3; i++) marco(t, i)];
+      await t.tap(find.byTooltip('Cuenta'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 175));
+      final medio = [for (var i = 0; i < 3; i++) marco(t, i)];
+      // A media animación conviven los dos nombres: uno sale y otro entra.
+      expect(find.text('Cotizaciones'), findsOneWidget);
+      expect(find.text('Cuenta'), findsOneWidget);
+      await t.pumpAndSettle();
+      final fin = [for (var i = 0; i < 3; i++) marco(t, i)];
+
+      expect(medio[2].width, inExclusiveRange(inicio[2].width, fin[2].width));
+      expect(medio[0].width, inExclusiveRange(fin[0].width, inicio[0].width));
+      expect(medio[1].left, inExclusiveRange(fin[1].left, inicio[1].left));
+      expect(find.text('Cotizaciones'), findsNothing);
+    });
+
+    testWidgets('tocar rápido varias pestañas no desborda la barra', (t) async {
+      await abrir(t, 4);
+      for (final i in [1, 3, 0, 2, 1]) {
+        await t.tap(find.byTooltip(nombres[i]));
+        for (var cuadro = 0; cuadro < 6; cuadro++) {
+          await t.pump(const Duration(milliseconds: 20));
+          expect(t.takeException(), isNull);
+        }
+      }
+      await t.pumpAndSettle();
+      expect(find.text('Mis cotizaciones'), findsOneWidget);
+    });
+
+    testWidgets('con reducir movimiento cambia sin animar', (t) async {
+      await abrir(t, 3, sinAnimacion: true);
+      await t.tap(find.byTooltip('Cuenta'));
+      await t.pump();
+      final enseguida = marco(t, 2);
+      await t.pumpAndSettle();
+      expect(marco(t, 2), enseguida);
+      expect(enseguida.width, greaterThan(48));
+      expect(marco(t, 0).width, 48);
     });
   });
 

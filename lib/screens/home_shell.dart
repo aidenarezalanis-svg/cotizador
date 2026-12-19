@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
+import '../widgets/barra_pestanas.dart';
 import '../widgets/comunes.dart';
 import 'cotizaciones_screen.dart';
 import 'cuenta_screen.dart';
 import 'folios_screen.dart';
 import 'panel_screen.dart';
 
-/// App con sesión iniciada: pestañas Cotizaciones, Mis folios y Cuenta.
+/// App con sesión iniciada: pestañas Cotizaciones, Mis cotizaciones y Cuenta.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.user});
   final User user;
@@ -71,30 +72,30 @@ class _HomeShellState extends State<HomeShell> {
               ];
               return Scaffold(
                 body: IndexedStack(index: _tab, children: paginas),
-                bottomNavigationBar: NavigationBar(
-                  selectedIndex: _tab,
-                  onDestinationSelected: (i) => setState(() => _tab = i),
-                  destinations: [
-                    const NavigationDestination(
-                      icon: Icon(Icons.request_quote_outlined),
-                      selectedIcon: Icon(Icons.request_quote),
-                      label: 'Cotizaciones',
+                bottomNavigationBar: BarraPestanas(
+                  activa: _tab,
+                  onCambiar: (i) => setState(() => _tab = i),
+                  pestanas: [
+                    const PestanaBarra(
+                      icono: Icons.request_quote_outlined,
+                      iconoActivo: Icons.request_quote,
+                      nombre: 'Cotizaciones',
                     ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.receipt_long_outlined),
-                      selectedIcon: Icon(Icons.receipt_long),
-                      label: 'Mis cotizaciones',
+                    const PestanaBarra(
+                      icono: Icons.receipt_long_outlined,
+                      iconoActivo: Icons.receipt_long,
+                      nombre: 'Mis cotizaciones',
                     ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.person_outline),
-                      selectedIcon: Icon(Icons.person),
-                      label: 'Cuenta',
+                    const PestanaBarra(
+                      icono: Icons.person_outline,
+                      iconoActivo: Icons.person,
+                      nombre: 'Cuenta',
                     ),
                     if (admin)
-                      const NavigationDestination(
-                        icon: Icon(Icons.admin_panel_settings_outlined),
-                        selectedIcon: Icon(Icons.admin_panel_settings),
-                        label: 'Panel iFix',
+                      const PestanaBarra(
+                        icono: Icons.admin_panel_settings_outlined,
+                        iconoActivo: Icons.admin_panel_settings,
+                        nombre: 'Panel iFix',
                       ),
                   ],
                 ),

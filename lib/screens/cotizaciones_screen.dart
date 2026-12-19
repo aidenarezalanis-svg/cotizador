@@ -76,23 +76,7 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
-        title: Row(children: [
-          const LogoIfix(size: 34),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.perfil.hospitalName,
-                  style: const TextStyle(
-                      fontSize: 12, color: IfixColors.onSurfaceVariant),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ]),
+        title: const LogoIfix(size: 34),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -101,15 +85,15 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Hola, ${widget.perfil.displayName.split(' ').first}',
+                saludoPara(widget.perfil.displayName),
                 style: Theme.of(context)
                     .textTheme
                     .headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              const Text('¿Qué necesitas cotizar hoy?',
-                  style: TextStyle(color: IfixColors.onSurfaceVariant)),
+              Text(preguntaInicio(widget.perfil.hospitalName),
+                  style: const TextStyle(color: IfixColors.onSurfaceVariant)),
               const SizedBox(height: 16),
               GridView.count(
                 crossAxisCount: 2,
