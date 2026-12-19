@@ -1,9 +1,30 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../data/validacion_contrasena.dart';
+import '../data/validacion_correo.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
+import '../widgets/campo_correo.dart';
 import '../widgets/comunes.dart';
+
+/// Código de Firebase Auth → mensaje que cualquiera entiende.
+String mensajeErrorAuth(String codigo) => switch (codigo) {
+      'email-already-in-use' => 'Ya existe una cuenta con este correo',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' =>
+        'Correo o contraseña incorrectos',
+      'too-many-requests' =>
+        'Hiciste muchos intentos; espera un momento y vuelve a probar',
+      'network-request-failed' => 'Revisa tu conexión e inténtalo de nuevo',
+      'invalid-email' => 'Revisa tu correo; debe verse como ana@hospital.com',
+      'weak-password' ||
+      'password-does-not-meet-requirements' =>
+        'Elige una contraseña más segura',
+      'user-disabled' => 'Esta cuenta está desactivada. Escríbenos y te ayudamos',
+      _ => 'No pudimos continuar. Inténtalo de nuevo en un momento',
+    };
 
 /// Crear cuenta o iniciar sesión con correo y contraseña.
 class AuthScreen extends StatefulWidget {
@@ -14,69 +35,91 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  static const _noCoinciden = 'Las contraseñas no coinciden';
+
   final _form = GlobalKey<FormState>();
-  final _nombre = TextEditingController();
-  final _hospital = TextEditingController();
-  final _ciudad = TextEditingController();
   final _correo = TextEditingController();
   final _password = TextEditingController();
+  final _confirmar = TextEditingController();
+  final _focoPassword = FocusNode();
+  final _focoConfirmar = FocusNode();
 
   bool _registro = false;
   bool _enviando = false;
-  bool _verPassword = false;
   String? _error;
+  String? _errorConfirmar;
+
+  /// El último intento de registro falló porque el correo ya tiene cuenta.
+  bool _yaRegistrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focoPassword.addListener(_revisarAlSalir);
+    _focoConfirmar.addListener(_revisarAlSalir);
+  }
 
   @override
   void dispose() {
-    for (final c in [_nombre, _hospital, _ciudad, _correo, _password]) {
+    for (final c in [_correo, _password, _confirmar]) {
       c.dispose();
     }
+    _focoPassword.dispose();
+    _focoConfirmar.dispose();
     super.dispose();
   }
 
-  String _mensajeError(FirebaseAuthException e) => switch (e.code) {
-        'invalid-email' => 'El correo no es válido.',
-        'user-not-found' ||
-        'wrong-password' ||
-        'invalid-credential' =>
-          'Correo o contraseña incorrectos.',
-        'email-already-in-use' =>
-          'Ya existe una cuenta con ese correo. Inicia sesión.',
-        'weak-password' => 'La contraseña debe tener al menos 6 caracteres.',
-        'network-request-failed' => 'Sin conexión. Revisa tu internet.',
-        'operation-not-allowed' =>
-          'Activa "Correo/contraseña" en Firebase Authentication.',
-        _ => 'No se pudo continuar (${e.code}).',
-      };
+  /// Compara las contraseñas al salir de un campo, no mientras se escribe.
+  void _revisarAlSalir() {
+    if (!_registro || _focoConfirmar.hasFocus || _focoPassword.hasFocus) return;
+    if (_confirmar.text.isEmpty) return;
+    setState(() => _errorConfirmar =
+        _confirmar.text == _password.text ? null : _noCoinciden);
+  }
+
+  void _cambiarModo(bool registro) => setState(() {
+        _registro = registro;
+        _error = null;
+        _yaRegistrado = false;
+        _errorConfirmar = null;
+        _confirmar.clear();
+      });
+
+  void _mostrarError(Object e) {
+    final codigo = e is FirebaseAuthException ? e.code : '';
+    debugPrint('[auth] ${codigo.isEmpty ? e.runtimeType : codigo}');
+    if (!mounted) return;
+    setState(() {
+      _error = mensajeErrorAuth(codigo);
+      _yaRegistrado = codigo == 'email-already-in-use';
+    });
+  }
 
   Future<void> _enviar() async {
-    if (!_form.currentState!.validate()) return;
+    if (_enviando) return;
+    final valido = _form.currentState!.validate();
+    final coinciden = !_registro || _confirmar.text == _password.text;
+    setState(() => _errorConfirmar = coinciden ? null : _noCoinciden);
+    if (!valido || !coinciden) return;
+
+    FocusScope.of(context).unfocus();
     setState(() {
       _enviando = true;
       _error = null;
+      _yaRegistrado = false;
     });
-    final svc = FirebaseService.instance;
+    final correo = _correo.text.trim();
     try {
+      final auth = FirebaseService.instance.auth;
       if (_registro) {
-        svc.registroPendiente = DatosRegistro(
-          nombre: _nombre.text,
-          hospital: _hospital.text,
-          ciudad: _ciudad.text,
-        );
-        final cred = await svc.auth.createUserWithEmailAndPassword(
-          email: _correo.text.trim(),
-          password: _password.text,
-        );
-        await cred.user?.updateDisplayName(_nombre.text.trim());
+        await auth.createUserWithEmailAndPassword(
+            email: correo, password: _password.text);
       } else {
-        await svc.auth.signInWithEmailAndPassword(
-          email: _correo.text.trim(),
-          password: _password.text,
-        );
+        await auth.signInWithEmailAndPassword(
+            email: correo, password: _password.text);
       }
-    } on FirebaseAuthException catch (e) {
-      svc.registroPendiente = null;
-      if (mounted) setState(() => _error = _mensajeError(e));
+    } catch (e) {
+      _mostrarError(e);
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
@@ -85,21 +128,33 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _recuperar() async {
     final correo = _correo.text.trim();
     if (!correo.contains('@')) {
-      setState(() => _error = 'Escribe tu correo para recuperar la contraseña.');
+      setState(() => _error = 'Escribe tu correo para recuperar la contraseña');
       return;
     }
+    setState(() => _error = null);
     try {
-      await FirebaseService.instance.auth.sendPasswordResetEmail(email: correo);
-      if (mounted) {
-        mostrarMensaje(context, 'Te enviamos un correo para restablecerla.');
+      final auth = FirebaseService.instance.auth;
+      await auth.setLanguageCode('es');
+      await auth.sendPasswordResetEmail(email: correo);
+    } catch (e) {
+      // Si el correo no tiene cuenta se responde igual, para no revelarlo.
+      if (e is! FirebaseAuthException || e.code != 'user-not-found') {
+        _mostrarError(e);
+        return;
       }
-    } on FirebaseAuthException catch (e) {
-      if (mounted) setState(() => _error = _mensajeError(e));
+    }
+    if (mounted) {
+      mostrarMensaje(context,
+          'Te enviamos un enlace para cambiarla; si no lo ves, revisa spam');
     }
   }
 
-  String? _requerido(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Campo obligatorio' : null;
+  InputDecoration _decoracion(String etiqueta, IconData icono) =>
+      InputDecoration(
+        labelText: etiqueta,
+        prefixIcon: Icon(icono),
+        contentPadding: const EdgeInsets.symmetric(vertical: 20),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +172,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   Center(
                     child: Image.asset(
                       'assets/logo/ifix_logo.png',
-                      height: 160,
+                      // Más chico al registrarse, para que todo quepa.
+                      height: _registro ? 104 : 160,
                       fit: BoxFit.contain,
                       semanticLabel: 'I Fix Medical Solutions',
                     ),
@@ -128,89 +184,17 @@ class _AuthScreenState extends State<AuthScreen> {
                     style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Cotiza el diagnóstico de tu equipo de imagenología y recibe tu cotización en minutos.',
-                    style: TextStyle(color: IfixColors.onSurfaceVariant),
+                  Text(
+                    _registro
+                        ? 'Solo necesitas tu correo y una contraseña.'
+                        : 'Cotiza el diagnóstico de tu equipo de imagenología y recibe tu cotización en minutos.',
+                    style: const TextStyle(color: IfixColors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 20),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Iniciar sesión')),
-                      ButtonSegment(value: true, label: Text('Crear cuenta')),
-                    ],
-                    selected: {_registro},
-                    onSelectionChanged: (s) => setState(() {
-                      _registro = s.first;
-                      _error = null;
-                    }),
-                  ),
+                  _selector(t),
                   const SizedBox(height: 20),
-                  if (_registro) ...[
-                    TextFormField(
-                      controller: _nombre,
-                      decoration: const InputDecoration(
-                          labelText: 'Tu nombre',
-                          prefixIcon: Icon(Icons.person_outline)),
-                      textInputAction: TextInputAction.next,
-                      validator: _requerido,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _hospital,
-                      decoration: const InputDecoration(
-                          labelText: 'Hospital o clínica',
-                          prefixIcon: Icon(Icons.local_hospital_outlined)),
-                      textInputAction: TextInputAction.next,
-                      validator: _requerido,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _ciudad,
-                      decoration: const InputDecoration(
-                          labelText: 'Ciudad',
-                          prefixIcon: Icon(Icons.place_outlined)),
-                      textInputAction: TextInputAction.next,
-                      validator: _requerido,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextFormField(
-                    controller: _correo,
-                    decoration: const InputDecoration(
-                        labelText: 'Correo',
-                        prefixIcon: Icon(Icons.mail_outline)),
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    validator: (v) => (v == null || !v.contains('@'))
-                        ? 'Escribe un correo válido'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: !_verPassword,
-                    decoration: InputDecoration(
-                      labelText: 'Contraseña',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        icon: Icon(_verPassword
-                            ? Icons.visibility_off
-                            : Icons.visibility),
-                        onPressed: () =>
-                            setState(() => _verPassword = !_verPassword),
-                      ),
-                    ),
-                    onFieldSubmitted: (_) => _enviar(),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Mínimo 6 caracteres'
-                        : null,
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!,
-                        style: const TextStyle(color: IfixColors.error)),
-                  ],
+                  ..._campos(),
+                  if (_error != null) ..._avisoError(),
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _enviando ? null : _enviar,
@@ -233,6 +217,195 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _selector(TextTheme t) => SegmentedButton<bool>(
+        showSelectedIcon: false,
+        style: ButtonStyle(
+          textStyle: WidgetStateProperty.resolveWith(
+            (estados) => t.labelLarge?.copyWith(
+              fontWeight: estados.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w400,
+            ),
+          ),
+        ),
+        segments: const [
+          ButtonSegment(value: false, label: Text('Iniciar sesión')),
+          ButtonSegment(value: true, label: Text('Crear cuenta')),
+        ],
+        selected: {_registro},
+        onSelectionChanged: _enviando ? null : (s) => _cambiarModo(s.first),
+      );
+
+  List<Widget> _campos() => [
+        CampoCorreo(
+          key: ValueKey('correo_$_registro'),
+          controller: _correo,
+          enabled: !_enviando,
+          decoration: _decoracion('Correo', Icons.mail_outline),
+          onEditingComplete: _focoPassword.requestFocus,
+          // Al entrar no se exige de más: la cuenta ya existe.
+          validator: _registro
+              ? validarCorreo
+              : (v) => (v == null || !v.contains('@'))
+                  ? 'Escribe un correo válido'
+                  : null,
+        ),
+        const SizedBox(height: 12),
+        _CampoContrasena(
+          key: ValueKey('password_$_registro'),
+          controller: _password,
+          foco: _focoPassword,
+          activo: !_enviando,
+          decoracion: _decoracion('Contraseña', Icons.lock_outline),
+          nueva: _registro,
+          ultimo: !_registro,
+          alTerminar: _registro ? _focoConfirmar.requestFocus : _enviar,
+          validator: _registro
+              ? (v) => esContrasenaValida(v ?? '')
+                  ? null
+                  : 'Revisa lo que le falta a tu contraseña'
+              : (v) =>
+                  (v == null || v.length < 6) ? 'Mínimo 6 caracteres' : null,
+        ),
+        if (_registro) ...[
+          const SizedBox(height: 8),
+          _GuiaContrasena(_password),
+          const SizedBox(height: 12),
+          _CampoContrasena(
+            controller: _confirmar,
+            foco: _focoConfirmar,
+            activo: !_enviando,
+            decoracion: _decoracion('Confirmar contraseña', Icons.lock_outline)
+                .copyWith(errorText: _errorConfirmar),
+            nueva: true,
+            ultimo: true,
+            alTerminar: _enviar,
+            onChanged: (_) {
+              if (_errorConfirmar != null) {
+                setState(() => _errorConfirmar = null);
+              }
+            },
+          ),
+        ],
+      ];
+
+  List<Widget> _avisoError() => [
+        const SizedBox(height: 12),
+        Semantics(
+          liveRegion: true,
+          child: Text(_error!, style: const TextStyle(color: IfixColors.error)),
+        ),
+        if (_yaRegistrado)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => _cambiarModo(false),
+              child: const Text('Inicia sesión'),
+            ),
+          ),
+      ];
+}
+
+/// Campo de contraseña con su propio botón de mostrar u ocultar.
+class _CampoContrasena extends StatefulWidget {
+  const _CampoContrasena({
+    super.key,
+    required this.controller,
+    required this.foco,
+    required this.activo,
+    required this.decoracion,
+    required this.nueva,
+    required this.ultimo,
+    required this.alTerminar,
+    this.validator,
+    this.onChanged,
+  });
+  final TextEditingController controller;
+  final FocusNode foco;
+  final bool activo;
+  final InputDecoration decoracion;
+
+  /// Contraseña de una cuenta nueva (para el gestor de contraseñas).
+  final bool nueva;
+  final bool ultimo;
+  final VoidCallback alTerminar;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  State<_CampoContrasena> createState() => _CampoContrasenaState();
+}
+
+class _CampoContrasenaState extends State<_CampoContrasena> {
+  bool _visible = false;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+        controller: widget.controller,
+        focusNode: widget.foco,
+        enabled: widget.activo,
+        obscureText: !_visible,
+        autofillHints: [
+          widget.nueva ? AutofillHints.newPassword : AutofillHints.password,
+        ],
+        textInputAction:
+            widget.ultimo ? TextInputAction.done : TextInputAction.next,
+        // Reemplaza el salto automático, que iría al botón del ojo.
+        onEditingComplete: widget.alTerminar,
+        onChanged: widget.onChanged,
+        validator: widget.validator,
+        decoration: widget.decoracion.copyWith(
+          suffixIcon: IconButton(
+            tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
+            icon: Icon(_visible ? Icons.visibility_off : Icons.visibility),
+            onPressed: () => setState(() => _visible = !_visible),
+          ),
+        ),
+      );
+}
+
+/// Reglas de la contraseña que se van palomeando mientras se escribe.
+class _GuiaContrasena extends StatelessWidget {
+  const _GuiaContrasena(this.controller);
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: controller,
+        builder: (_, valor, __) => Column(
+          children: [
+            for (final regla in reglasContrasena)
+              _fila(regla.texto, regla.cumple(valor.text)),
+          ],
+        ),
+      );
+
+  Widget _fila(String texto, bool cumple) {
+    final color = cumple ? IfixColors.secondary : IfixColors.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+      child: Row(children: [
+        Icon(
+          cumple ? Icons.check : Icons.circle_outlined,
+          size: 16,
+          color: color,
+          semanticLabel: cumple ? 'Listo' : 'Falta',
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            texto,
+            style: TextStyle(
+              fontSize: 14,
+              color: color,
+              fontWeight: cumple ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

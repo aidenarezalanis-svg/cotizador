@@ -36,7 +36,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
   Future<void> _enviarCorreo(Cotizacion c) async {
     setState(() => _correo = 'enviando');
     final error =
-        await enviarCotizacionPorCorreo(c, nombreCliente: widget.perfil.displayName);
+        await enviarCotizacionPorCorreo(c, nombreCliente: widget.perfil.nombrePara(c));
     if (!mounted) return;
     setState(() => _correo = error ?? 'enviado');
     mostrarMensaje(
@@ -50,7 +50,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   Future<void> _pdf(Cotizacion c) async {
     try {
-      await compartirPdfCotizacion(c, nombreCliente: widget.perfil.displayName);
+      await compartirPdfCotizacion(c, nombreCliente: widget.perfil.nombrePara(c));
     } catch (e) {
       if (mounted) {
         mostrarMensaje(context, mensajeAmigable(e, 'No pudimos generar el PDF'),

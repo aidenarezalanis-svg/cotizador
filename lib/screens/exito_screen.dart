@@ -30,6 +30,7 @@ class _ExitoScreenState extends State<ExitoScreen> {
 
   /// 'enviando', 'enviado', 'sin_configurar' o 'error'.
   String _correo = 'enviando';
+  bool _ofrecerHospital = false;
 
   @override
   void initState() {
@@ -42,19 +43,84 @@ class _ExitoScreenState extends State<ExitoScreen> {
       final c = await FirebaseService.instance.obtenerCotizacion(widget.cotizacionId);
       if (!mounted || c == null) return;
       setState(() => _c = c);
+      _revisarHospital();
       if (!correoConfigurado) {
         setState(() => _correo = 'sin_configurar');
         return;
       }
       final error = await enviarCotizacionPorCorreo(
         c,
-        nombreCliente: widget.perfil.displayName,
+        nombreCliente: widget.perfil.nombrePara(c),
       );
       if (mounted) setState(() => _correo = error == null ? 'enviado' : 'error');
     } catch (_) {
       if (mounted) setState(() => _correo = 'error');
     }
   }
+
+  /// En la primera cotización de una cuenta sin hospital, ofrece guardarlo.
+  Future<void> _revisarHospital() async {
+    if (widget.perfil.hospitalName.isNotEmpty) return;
+    try {
+      final mias = await FirebaseService.instance
+          .misCotizaciones(widget.perfil.uid)
+          .first;
+      if (mounted && mias.length <= 1) setState(() => _ofrecerHospital = true);
+    } catch (e) {
+      // Es solo una sugerencia; también se puede llenar en Cuenta.
+      debugPrint('[exito] no se pudo revisar si es la primera: $e');
+    }
+  }
+
+  Future<void> _guardarHospital(Cotizacion c) async {
+    final p = widget.perfil;
+    setState(() => _ofrecerHospital = false);
+    try {
+      await FirebaseService.instance.actualizarPerfil(
+        p.uid,
+        displayName: p.displayName,
+        hospitalName: c.hospitalName,
+        notificationEmail: p.notificationEmail,
+        city: p.city.isEmpty ? c.city : p.city,
+      );
+      if (mounted) mostrarMensaje(context, 'Guardamos tu hospital');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _ofrecerHospital = true);
+      mostrarMensaje(
+          context, mensajeAmigable(e, 'No pudimos guardar tu hospital'),
+          error: true);
+    }
+  }
+
+  Widget _ofertaHospital(Cotizacion c) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            const Text('¿Guardar este hospital en tu cuenta?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(c.hospitalName, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _ofrecerHospital = false),
+                  child: const Text('No'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => _guardarHospital(c),
+                  child: const Text('Sí'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      );
 
   void _verCotizacion() => Navigator.of(context).pushReplacement(
         MaterialPageRoute(
@@ -179,6 +245,10 @@ class _ExitoScreenState extends State<ExitoScreen> {
                   ),
                   const SizedBox(height: 16),
                   _estadoCorreo(),
+                  if (_ofrecerHospital && c != null) ...[
+                    const SizedBox(height: 24),
+                    _ofertaHospital(c),
+                  ],
                   const SizedBox(height: 32),
                   FilledButton(
                     onPressed: _verCotizacion,

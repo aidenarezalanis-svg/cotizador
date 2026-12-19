@@ -225,16 +225,42 @@ void main() {
       expect(find.text('Cuernavaca'), findsOneWidget);
     });
 
-    testWidgets('no guarda si falta un dato obligatorio', (t) async {
+    testWidgets('no guarda con un correo inválido y sugiere correcciones',
+        (t) async {
       await abrir(t);
       await t.tap(find.text('Editar'));
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextFormField).first, ' ');
+      await t.enterText(find.byType(TextFormField).at(2), 'ana@hospital');
       await t.ensureVisible(find.text('Guardar cambios'));
       await t.tap(find.text('Guardar cambios'));
       await t.pumpAndSettle();
-      expect(find.text('Campo obligatorio'), findsOneWidget);
+      expect(find.textContaining('Revisa tu correo'), findsOneWidget);
       expect(find.text('Guardar cambios'), findsOneWidget);
+
+      await t.enterText(find.byType(TextFormField).at(2), 'ana@gmial.com');
+      await t.pump();
+      expect(find.text('¿Quisiste decir ana@gmail.com?'), findsOneWidget);
+    });
+
+    testWidgets('si faltan datos, "Completar" abre la edición', (t) async {
+      expect(find.text('Completar'), findsNothing);
+      await t.pumpWidget(MaterialApp(
+        home: CuentaScreen(
+          perfil: Perfil.fromMap(const {
+            'uid': 'nuevo',
+            'email': 'ana@example.com',
+            'displayName': Perfil.sinDato,
+            'hospitalName': Perfil.sinDato,
+            'notificationEmail': 'ana@example.com',
+            'city': Perfil.sinDato,
+          }),
+        ),
+      ));
+      expect(find.text(Perfil.sinDato), findsNothing);
+      await t.tap(find.text('Completar'));
+      await t.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNWidgets(4));
+      expect(find.text('Completar'), findsNothing);
     });
   });
 

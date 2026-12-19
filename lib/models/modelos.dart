@@ -114,11 +114,30 @@ class Perfil {
   factory Perfil.fromMap(Map<String, dynamic> d) => Perfil(
         uid: '${d['uid'] ?? ''}',
         email: '${d['email'] ?? ''}',
-        displayName: '${d['displayName'] ?? ''}',
-        hospitalName: '${d['hospitalName'] ?? ''}',
+        displayName: _leer(d['displayName']),
+        hospitalName: _leer(d['hospitalName']),
         notificationEmail: '${d['notificationEmail'] ?? ''}',
-        city: '${d['city'] ?? ''}',
+        city: _leer(d['city']),
       );
+
+  /// Las reglas de Firestore no aceptan textos vacíos: un dato opcional sin
+  /// llenar se guarda así y se lee como ''.
+  static const sinDato = 'Sin especificar';
+
+  /// Incluye los textos de relleno que usaban las versiones anteriores.
+  static const _rellenos = {sinDato, 'Mi hospital', 'Usuario iFix'};
+
+  static String _leer(Object? v) {
+    final t = '${v ?? ''}'.trim();
+    return _rellenos.contains(t) ? '' : t;
+  }
+
+  bool get incompleto =>
+      displayName.isEmpty || hospitalName.isEmpty || city.isEmpty;
+
+  /// Nombre para correos y PDF; sin nombre, el hospital de la cotización.
+  String nombrePara(Cotizacion c) =>
+      displayName.isEmpty ? c.hospitalName : displayName;
 }
 
 /// Estatus de la cotización (mismos valores que firestore.rules).

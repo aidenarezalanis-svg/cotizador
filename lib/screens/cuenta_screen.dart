@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
+import '../widgets/campo_correo.dart';
 import '../widgets/comunes.dart';
 
 /// Datos de la cuenta y del hospital (lectura o edición); cerrar sesión.
@@ -62,9 +63,6 @@ class _CuentaScreenState extends State<CuentaScreen> {
     }
   }
 
-  String? _requerido(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Campo obligatorio' : null;
-
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Cuenta')),
@@ -77,6 +75,10 @@ class _CuentaScreenState extends State<CuentaScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (widget.perfil.incompleto && !_editando) ...[
+                        _completar(),
+                        const SizedBox(height: 16),
+                      ],
                       Card(
                         child: ListTile(
                           leading: const CircleAvatar(
@@ -84,7 +86,9 @@ class _CuentaScreenState extends State<CuentaScreen> {
                             child:
                                 Icon(Icons.person, color: IfixColors.primary),
                           ),
-                          title: Text(widget.perfil.displayName),
+                          title: Text(widget.perfil.displayName.isEmpty
+                              ? 'Tu cuenta'
+                              : widget.perfil.displayName),
                           subtitle: Text(widget.perfil.email),
                         ),
                       ),
@@ -118,6 +122,25 @@ class _CuentaScreenState extends State<CuentaScreen> {
         ),
       );
 
+  Widget _completar() => Card(
+        color: IfixColors.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Completa tus datos para que tus cotizaciones lleguen con tu nombre y hospital',
+                style: TextStyle(fontSize: 16, color: IfixColors.onSuccess),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                  onPressed: _editar, child: const Text('Completar')),
+            ],
+          ),
+        ),
+      );
+
   Widget _lectura() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -147,31 +170,25 @@ class _CuentaScreenState extends State<CuentaScreen> {
               controller: _nombre,
               enabled: !_guardando,
               decoration: const InputDecoration(labelText: 'Tu nombre'),
-              validator: _requerido,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _hospital,
               enabled: !_guardando,
               decoration: const InputDecoration(labelText: 'Hospital'),
-              validator: _requerido,
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            CampoCorreo(
               controller: _correo,
               enabled: !_guardando,
-              keyboardType: TextInputType.emailAddress,
               decoration:
                   const InputDecoration(labelText: 'Correo para cotizaciones'),
-              validator: (v) =>
-                  (v == null || !v.contains('@')) ? 'Correo no válido' : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _ciudad,
               enabled: !_guardando,
               decoration: const InputDecoration(labelText: 'Ciudad'),
-              validator: _requerido,
             ),
             const SizedBox(height: 16),
             FilledButton(

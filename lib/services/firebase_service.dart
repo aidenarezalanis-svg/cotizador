@@ -10,19 +10,6 @@ import '../config.dart';
 import '../data/catalogo.dart';
 import '../models/modelos.dart';
 
-/// Datos que el registro deja listos para crear el perfil
-/// en cuanto Firebase Auth confirma la sesión.
-class DatosRegistro {
-  const DatosRegistro({
-    required this.nombre,
-    required this.hospital,
-    required this.ciudad,
-  });
-  final String nombre;
-  final String hospital;
-  final String ciudad;
-}
-
 class EntradaCotizacion {
   const EntradaCotizacion({
     required this.seccion,
@@ -55,9 +42,6 @@ class FirebaseService {
   FirebaseService._();
   static final FirebaseService instance = FirebaseService._();
 
-  /// Se llena al registrarse y se usa al crear el perfil.
-  DatosRegistro? registroPendiente;
-
   FirebaseAuth get auth => FirebaseAuth.instance;
 
   FirebaseFirestore get db => FirebaseFirestore.instanceFor(
@@ -77,6 +61,9 @@ class FirebaseService {
     return t.length <= max ? t : t.substring(0, max);
   }
 
+  static String _opcional(String v, int max) =>
+      v.trim().isEmpty ? Perfil.sinDato : _corta(v, max);
+
   // ---------------------------------------------------------------- Perfil
 
   /// Crea `users/{uid}` si no existe.
@@ -85,24 +72,16 @@ class FirebaseService {
     final snap = await ref.get();
     if (snap.exists) return;
 
-    final reg = registroPendiente;
-    registroPendiente = null;
     final email = _corta(user.email ?? 'sin-correo@ifix.mx', 150);
-    final nombre = reg?.nombre.trim().isNotEmpty == true
-        ? reg!.nombre
-        : (user.displayName ?? email.split('@').first);
 
+    // Nombre, hospital y ciudad son opcionales: se completan en Cuenta.
     await ref.set({
       'uid': user.uid,
       'email': email,
-      'displayName': _corta(nombre.isEmpty ? 'Usuario iFix' : nombre, 120),
-      'hospitalName': _corta(
-          reg?.hospital.trim().isNotEmpty == true ? reg!.hospital : 'Mi hospital',
-          120),
+      'displayName': _opcional(user.displayName ?? '', 120),
+      'hospitalName': Perfil.sinDato,
       'notificationEmail': email,
-      'city': _corta(
-          reg?.ciudad.trim().isNotEmpty == true ? reg!.ciudad : 'Ciudad de México',
-          120),
+      'city': Perfil.sinDato,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -120,10 +99,10 @@ class FirebaseService {
     required String city,
   }) {
     return _users.doc(uid).update({
-      'displayName': _corta(displayName, 120),
-      'hospitalName': _corta(hospitalName, 120),
+      'displayName': _opcional(displayName, 120),
+      'hospitalName': _opcional(hospitalName, 120),
       'notificationEmail': _corta(notificationEmail, 150),
-      'city': _corta(city, 120),
+      'city': _opcional(city, 120),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

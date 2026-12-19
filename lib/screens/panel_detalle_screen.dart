@@ -66,7 +66,7 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
         viaticosLabel: _viaticosLabel.text,
         viaticos: _num(_viaticos.text),
         elaboradoPor:
-            '${widget.asesor.displayName} (${widget.asesor.email})',
+            '${widget.asesor.displayName.isEmpty ? 'Equipo iFix' : widget.asesor.displayName} (${widget.asesor.email})',
         nota: _nota.text,
       );
       final actualizada = await svc.obtenerCotizacion(c.id);

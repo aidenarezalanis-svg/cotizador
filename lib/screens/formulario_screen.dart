@@ -50,7 +50,9 @@ class _FormularioScreenState extends State<FormularioScreen> {
   late final _ciudad = TextEditingController(text: widget.perfil.city);
   String? _marca;
   final List<String> _fotos = [];
-  bool _editarUbicacion = false;
+  /// Si la cuenta no trae hospital o ciudad, se piden directo.
+  late bool _editarUbicacion =
+      widget.perfil.hospitalName.isEmpty || widget.perfil.city.isEmpty;
   bool _enviando = false;
   String? _pista;
 
