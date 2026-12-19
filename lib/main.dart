@@ -2,17 +2,20 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'arranque.dart';
 import 'firebase_options.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 import 'widgets/comunes.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+void main() {
+  Splash.conservar(WidgetsFlutterBinding.ensureInitialized());
   runApp(const IfixApp());
 }
+
+Future<void> _iniciarFirebase() =>
+    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
 class IfixApp extends StatelessWidget {
   const IfixApp({super.key});
@@ -22,7 +25,7 @@ class IfixApp extends StatelessWidget {
         title: 'iFix Cotizador',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: const AuthGate(),
+        home: const Arranque(iniciar: _iniciarFirebase, child: AuthGate()),
       );
 }
 
@@ -38,7 +41,8 @@ class AuthGate extends StatelessWidget {
             return const PantallaCarga(texto: 'Iniciando iFix Cotizador...');
           }
           final user = snap.data;
-          if (user == null) return const AuthScreen();
+          if (user == null) return const QuitarSplash(child: AuthScreen());
+          // Quita el splash cuando ya sabe si la cuenta es admin.
           return HomeShell(key: ValueKey(user.uid), user: user);
         },
       );

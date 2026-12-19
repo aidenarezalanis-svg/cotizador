@@ -189,7 +189,26 @@ class _PanelScreenState extends State<PanelScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Panel iFix'),
+          titleSpacing: 16,
+          centerTitle: false,
+          // Para que quepan el logo y el texto, también con letra grande.
+          toolbarHeight: 72,
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LogoIfix(size: 34),
+              SizedBox(height: 2),
+              Text(
+                'Panel de administración',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: IfixColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
           actions: [
             _MenuAdmin(
               perfil: widget.perfil,

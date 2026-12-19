@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../arranque.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
@@ -47,11 +48,15 @@ class _HomeShellState extends State<HomeShell> {
             return const PantallaCarga(texto: 'Cargando tu hospital...');
           }
           if (snap.hasError) {
-            return _ErrorPerfil(
-              error: '${snap.error}',
-              onReintentar: () => setState(() {
-                _listo = _preparar();
-              }),
+            return QuitarSplash(
+              child: PantallaError(
+                error: snap.error!,
+                queIntentabamos: 'No pudimos cargar tu perfil',
+                onReintentar: () => setState(() {
+                  _listo = _preparar();
+                }),
+                onCerrarSesion: () => FirebaseService.instance.auth.signOut(),
+              ),
             );
           }
           return StreamBuilder<Perfil?>(
@@ -62,21 +67,26 @@ class _HomeShellState extends State<HomeShell> {
               if (perfil == null) {
                 return const PantallaCarga(texto: 'Cargando tu hospital...');
               }
-              if (snap.data != true) return _AppCliente(perfil: perfil);
-              if (_vistaCliente) {
-                return _VistaDeCliente(
-                  perfil: perfil,
-                  onVolver: () => setState(() => _vistaCliente = false),
-                );
-              }
-              return _AppAdmin(
-                perfil: perfil,
-                onVistaCliente: () => setState(() => _vistaCliente = true),
-              );
+              return QuitarSplash(
+                  child: _inicio(perfil, admin: snap.data == true));
             },
           );
         },
       );
+
+  Widget _inicio(Perfil perfil, {required bool admin}) {
+    if (!admin) return _AppCliente(perfil: perfil);
+    if (_vistaCliente) {
+      return _VistaDeCliente(
+        perfil: perfil,
+        onVolver: () => setState(() => _vistaCliente = false),
+      );
+    }
+    return _AppAdmin(
+      perfil: perfil,
+      onVistaCliente: () => setState(() => _vistaCliente = true),
+    );
+  }
 }
 
 const _pestanaCuenta = PestanaBarra(
@@ -230,39 +240,6 @@ class _VistaDeClienteState extends State<_VistaDeCliente> {
                 child: const Text('Volver al panel'),
               ),
             ]),
-          ),
-        ),
-      );
-}
-
-class _ErrorPerfil extends StatelessWidget {
-  const _ErrorPerfil({required this.error, required this.onReintentar});
-  final String error;
-  final VoidCallback onReintentar;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, size: 40),
-                const SizedBox(height: 12),
-                const Text('No se pudo cargar tu perfil.',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Text(error, textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton(
-                    onPressed: onReintentar, child: const Text('Reintentar')),
-                TextButton(
-                  onPressed: () => FirebaseService.instance.auth.signOut(),
-                  child: const Text('Cerrar sesión'),
-                ),
-              ],
-            ),
           ),
         ),
       );

@@ -368,6 +368,47 @@ class PantallaCarga extends StatelessWidget {
       );
 }
 
+/// La app no pudo abrir: explica qué pasó y deja reintentar.
+class PantallaError extends StatelessWidget {
+  const PantallaError({
+    super.key,
+    required this.error,
+    required this.queIntentabamos,
+    required this.onReintentar,
+    this.onCerrarSesion,
+  });
+  final Object error;
+  final String queIntentabamos;
+  final VoidCallback onReintentar;
+  final VoidCallback? onCerrarSesion;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 40),
+                const SizedBox(height: 12),
+                Text(mensajeAmigable(error, queIntentabamos),
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(
+                    onPressed: onReintentar, child: const Text('Reintentar')),
+                if (onCerrarSesion != null)
+                  TextButton(
+                    onPressed: onCerrarSesion,
+                    child: const Text('Cerrar sesión'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
 /// Logo horizontal oficial de I Fix Medical Solutions.
 /// [size] es la altura; el ancho sigue la proporción del logo (≈ 4.5:1).
 class LogoIfix extends StatelessWidget {

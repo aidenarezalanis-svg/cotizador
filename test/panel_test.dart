@@ -11,6 +11,7 @@ import 'package:ifix_cotizador/screens/panel_detalle_screen.dart';
 import 'package:ifix_cotizador/screens/panel_screen.dart';
 import 'package:ifix_cotizador/services/firebase_service.dart';
 import 'package:ifix_cotizador/theme.dart';
+import 'package:ifix_cotizador/widgets/comunes.dart';
 import 'package:ifix_cotizador/widgets/fila_desvanecida.dart';
 import 'package:ifix_cotizador/widgets/lista_cotizaciones.dart';
 
@@ -271,6 +272,15 @@ void main() {
       expect(find.byTooltip('Cuenta'), findsOneWidget);
       expect(find.byTooltip('Mis cotizaciones'), findsNothing);
 
+      // Logo a la izquierda, con el texto debajo.
+      final logo = t.getRect(find.byType(LogoIfix));
+      final texto = t.getRect(find.text('Panel de administración'));
+      expect(find.text('Panel iFix'), findsNothing);
+      expect(logo.height, 34);
+      expect(logo.left, 16);
+      expect(texto.left, 16);
+      expect(texto.top, greaterThanOrEqualTo(logo.bottom));
+
       // El avatar lleva la inicial y guarda el menú.
       expect(find.text('Vista de cliente'), findsNothing);
       await tocar(t, find.text('R'));
@@ -284,6 +294,7 @@ void main() {
       expect(find.byType(PanelScreen), findsNothing);
       expect(find.byTooltip('Mis cotizaciones'), findsOneWidget);
       expect(find.text('Estás en vista de cliente'), findsOneWidget);
+      expect(find.text('Panel de administración'), findsNothing);
 
       // La franja sigue ahí al abrir otra pantalla, y "atrás" la cierra.
       await tocar(t, find.text('Diagnóstico'));

@@ -1,0 +1,18 @@
+# Pantalla de arranque con la marca I Fix Medical Solutions.
+# Regenerar con: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FDFDFE"
+  # 720 x 676 px se muestra a 180 x 169 dp.
+  image: assets/logo/ifix_logo.png
+  android_gravity: center
+  web_image_mode: center
+
+  # Android 12+ solo muestra un ícono dentro de un círculo.
+  android_12:
+    image: assets/icono/icono_app_frente.png
+    color: "#FDFDFE"
+    icon_background_color: "#FDFDFE"
+
+  android: true
+  ios: false
+  web: true
