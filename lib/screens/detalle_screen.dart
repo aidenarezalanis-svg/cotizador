@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
+import '../data/contacto.dart';
 import '../models/modelos.dart';
 import '../services/correo_service.dart';
 import '../services/firebase_service.dart';
@@ -294,7 +295,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const TituloSeccion('Datos de ingreso'),
-                            FilaDato('Contacto', c.ingresoContact ?? '—'),
+                            if (Contacto.deCotizacion(c)
+                                case Contacto(:final nombre, :final telefonos)) ...[
+                              FilaDato('Contacto', nombre.isEmpty ? '—' : nombre),
+                              for (final t in telefonos) FilaDato('Teléfono', t),
+                            ],
                             FilaDato('Ubicación', c.ingresoAddress ?? '—'),
                             FilaDato('Lugar de atención', c.ingresoArea ?? '—'),
                             const SizedBox(height: 4),

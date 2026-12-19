@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../data/contacto.dart';
 import '../models/modelos.dart';
 import '../theme.dart';
 import 'comunes.dart';
@@ -330,7 +331,11 @@ class TarjetaCotizacion extends StatelessWidget {
                     style: const TextStyle(fontSize: 15),
                   ),
                   const SizedBox(height: 4),
-                  Text(_unir([c.hospitalName, c.ingresoContact]),
+                  Text(
+                      _unir([
+                        c.hospitalName,
+                        Contacto.deCotizacion(c).nombre,
+                      ]),
                       style: _secundario),
                 ],
               ),

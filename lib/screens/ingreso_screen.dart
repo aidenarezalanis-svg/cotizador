@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/telefono.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
@@ -26,6 +27,7 @@ class _IngresoScreenState extends State<IngresoScreen> {
       TextEditingController(text: widget.cotizacion.hospitalName);
   late final _contacto =
       TextEditingController(text: widget.perfil.displayName);
+  final _telefono = TextEditingController();
   final _ubicacion = TextEditingController();
   final _lugar = TextEditingController();
   final _instrucciones = TextEditingController();
@@ -33,7 +35,14 @@ class _IngresoScreenState extends State<IngresoScreen> {
 
   @override
   void dispose() {
-    for (final c in [_hospital, _contacto, _ubicacion, _lugar, _instrucciones]) {
+    for (final c in [
+      _hospital,
+      _contacto,
+      _telefono,
+      _ubicacion,
+      _lugar,
+      _instrucciones,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -47,6 +56,7 @@ class _IngresoScreenState extends State<IngresoScreen> {
         widget.cotizacion.id,
         hospital: _hospital.text,
         contacto: _contacto.text,
+        telefono: normalizarTelefono(_telefono.text)!,
         ubicacion: _ubicacion.text,
         lugarAtencion: _lugar.text,
         instrucciones: _instrucciones.text,
@@ -78,6 +88,24 @@ class _IngresoScreenState extends State<IngresoScreen> {
           validator: (v) => (v == null || v.trim().isEmpty)
               ? 'Nos falta este dato para que el ingeniero pueda llegar'
               : null,
+        ),
+      );
+
+  Widget _campoTelefono() => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextFormField(
+          controller: _telefono,
+          keyboardType: TextInputType.phone,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          inputFormatters: [FormatoTelefono()],
+          // El error sale al dejar el campo, no mientras se escribe.
+          autovalidateMode: AutovalidateMode.onUnfocus,
+          decoration: const InputDecoration(
+            labelText: 'Teléfono del contacto',
+            hintText: 'Ej. 442 000 0000',
+            prefixIcon: Icon(Icons.phone_outlined),
+          ),
+          validator: errorTelefono,
         ),
       );
 
@@ -113,8 +141,9 @@ class _IngresoScreenState extends State<IngresoScreen> {
                   _campo(_hospital, 'Nombre del hospital',
                       icono: Icons.local_hospital_outlined),
                   _campo(_contacto, 'Persona de contacto',
-                      ayuda: 'Nombre y teléfono',
+                      ayuda: 'Nombre y apellido',
                       icono: Icons.person_outline),
+                  _campoTelefono(),
                   _campo(_ubicacion, 'Ubicación',
                       ayuda: 'Calle, número, colonia, ciudad',
                       icono: Icons.place_outlined),

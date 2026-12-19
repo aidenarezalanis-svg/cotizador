@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../data/catalogo.dart';
+import '../data/contacto.dart';
 import '../models/modelos.dart';
 import '../widgets/comunes.dart';
 import 'firebase_service.dart';
@@ -109,9 +110,8 @@ Future<Uint8List> generarPdfCotizacion(
         ],
       );
 
-  final dirigidoA = (c.ingresoContact?.trim().isNotEmpty ?? false)
-      ? c.ingresoContact!
-      : nombreCliente;
+  final contacto = Contacto.deCotizacion(c).nombre;
+  final dirigidoA = contacto.isEmpty ? nombreCliente : contacto;
 
   doc.addPage(
     pw.MultiPage(

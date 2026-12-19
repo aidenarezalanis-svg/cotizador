@@ -316,6 +316,7 @@ class FirebaseService {
     String id, {
     required String hospital,
     required String contacto,
+    required String telefono,
     required String ubicacion,
     required String lugarAtencion,
     required String instrucciones,
@@ -324,6 +325,7 @@ class FirebaseService {
         'status': Estatus.confirmada,
         'hospitalName': _corta(hospital, 120),
         'ingresoContact': _corta(contacto, 120),
+        'telefonoContacto': telefono,
         'ingresoAddress': _corta(ubicacion, 200),
         'ingresoArea': _corta(lugarAtencion, 150),
         'ingresoInstructions': _corta(instrucciones, 1000),

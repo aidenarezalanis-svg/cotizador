@@ -178,6 +178,7 @@ class Cotizacion {
     required this.creada,
     this.actualizada,
     this.ingresoContact,
+    this.telefonoContacto,
     this.ingresoAddress,
     this.ingresoArea,
     this.ingresoInstructions,
@@ -215,6 +216,10 @@ class Cotizacion {
   /// Último cambio; en una aceptada o confirmada, cuándo respondió el cliente.
   final DateTime? actualizada;
   final String? ingresoContact;
+
+  /// Solo dígitos, con "+" si lleva lada de país. null en las cotizaciones
+  /// anteriores, que lo traen (o no) dentro de [ingresoContact].
+  final String? telefonoContacto;
   final String? ingresoAddress;
   final String? ingresoArea;
   final String? ingresoInstructions;
@@ -277,6 +282,7 @@ class Cotizacion {
       creada: ts is Timestamp ? ts.toDate() : DateTime.now(),
       actualizada: cambio is Timestamp ? cambio.toDate() : null,
       ingresoContact: opt(d['ingresoContact']),
+      telefonoContacto: opt(d['telefonoContacto']),
       ingresoAddress: opt(d['ingresoAddress']),
       ingresoArea: opt(d['ingresoArea']),
       ingresoInstructions: opt(d['ingresoInstructions']),

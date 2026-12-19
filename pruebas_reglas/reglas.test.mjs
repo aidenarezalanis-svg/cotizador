@@ -316,6 +316,62 @@ describe('Cambios de estatus', () => {
   });
 });
 
+describe('Teléfono en los datos de ingreso', () => {
+  const confirmar = async (extra) => {
+    await sembrar('q1', diagnosticoValido(CLIENTE, { status: 'aceptada' }));
+    return updateDoc(doc(db(CLIENTE), 'quotes', 'q1'), {
+      status: 'confirmada',
+      hospitalName: 'Hospital test',
+      ingresoContact: 'Laura Méndez',
+      ingresoAddress: 'Calle 1',
+      ingresoArea: 'Imagenología',
+      ingresoInstructions: 'Entrada por recepción',
+      updatedAt: serverTimestamp(),
+      ...extra,
+    });
+  };
+
+  for (const telefonoContacto of ['4420000000', '+524420000000']) {
+    test(`acepta ${telefonoContacto}`, async () => {
+      await assertSucceeds(confirmar({ telefonoContacto }));
+    });
+  }
+
+  test('la versión anterior de la app, sin el campo, sigue confirmando', async () => {
+    await assertSucceeds(confirmar({}));
+  });
+
+  for (const [caso, telefonoContacto] of [
+    ['con letras', '44200000ab'],
+    ['con espacios', '442 000 0000'],
+    ['con + en medio', '442+0000000'],
+    ['de más de 20 caracteres', '4'.repeat(21)],
+    ['vacío', ''],
+    ['que no es texto', 4420000000],
+  ]) {
+    test(`rechaza un teléfono ${caso}`, async () => {
+      await assertFails(confirmar({ telefonoContacto }));
+    });
+  }
+
+  test('NO se puede poner al crear ni al aceptar', async () => {
+    await assertFails(
+      setDoc(
+        doc(db(CLIENTE), 'quotes', 'q2'),
+        diagnosticoValido(CLIENTE, { telefonoContacto: '4420000000' }),
+      ),
+    );
+    await sembrar('q1', diagnosticoValido(CLIENTE));
+    await assertFails(
+      updateDoc(doc(db(CLIENTE), 'quotes', 'q1'), {
+        status: 'aceptada',
+        telefonoContacto: '4420000000',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+});
+
 describe('Panel iFix', () => {
   const precioDeRosi = {
     diagnosticPrice: 10000,

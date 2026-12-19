@@ -132,7 +132,7 @@ service cloud.firestore {
           'hospitalName', 'city', 'notificationEmail',
           'diagnosticConcept', 'diagnosticCode', 'diagnosticPrice',
           'travelLabel', 'travelPrice', 'subtotal', 'iva', 'total',
-          'status', 'ingresoContact', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions',
+          'status', 'ingresoContact', 'telefonoContacto', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions',
           'elaboradoPor', 'notaAsesor',
           'createdAt', 'updatedAt'
         ])
@@ -161,6 +161,9 @@ service cloud.firestore {
         && data.total is number && data.total >= 0
         && data.status in ['generada', 'pendiente_asesor', 'aceptada', 'confirmada', 'cancelada']
         && (!('ingresoContact' in data) || isValidOptionalString(data.ingresoContact, 1, 120))
+        && (!('telefonoContacto' in data)
+            || (data.telefonoContacto is string && data.telefonoContacto.size() <= 20
+                && data.telefonoContacto.matches('^\\+?[0-9]+$')))
         && (!('ingresoAddress' in data) || isValidOptionalString(data.ingresoAddress, 1, 200))
         && (!('ingresoArea' in data) || isValidOptionalString(data.ingresoArea, 1, 150))
         && (!('ingresoInstructions' in data) || isValidOptionalString(data.ingresoInstructions, 1, 1000))
@@ -254,6 +257,7 @@ service cloud.firestore {
         && !('elaboradoPor' in incoming())
         && !('notaAsesor' in incoming())
         && !('ingresoContact' in incoming())
+        && !('telefonoContacto' in incoming())
         && !('ingresoAddress' in incoming())
         && !('ingresoArea' in incoming())
         && !('ingresoInstructions' in incoming())
@@ -286,7 +290,7 @@ service cloud.firestore {
             && 'ingresoArea' in incoming()
             && 'ingresoInstructions' in incoming()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'hospitalName', 'ingresoContact', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions', 'updatedAt'
+              'status', 'hospitalName', 'ingresoContact', 'telefonoContacto', 'ingresoAddress', 'ingresoArea', 'ingresoInstructions', 'updatedAt'
             ])
           )
           ||

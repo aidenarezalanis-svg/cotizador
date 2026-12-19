@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ifix_cotizador/data/contacto.dart';
 import 'package:ifix_cotizador/data/panel.dart';
 import 'package:ifix_cotizador/models/modelos.dart';
 import 'package:ifix_cotizador/screens/home_shell.dart';
@@ -22,6 +23,7 @@ Cotizacion cotizacion(
   String servicio = 'correctivo',
   String hospital = 'Hospital Ángeles',
   String? contacto,
+  String? telefono,
 }) =>
     Cotizacion(
       id: id,
@@ -50,6 +52,7 @@ Cotizacion cotizacion(
       creada: creada ?? DateTime.now(),
       actualizada: actualizada,
       ingresoContact: contacto,
+      telefonoContacto: telefono,
     );
 
 class _Servicio extends Fake implements FirebaseService {
@@ -564,6 +567,7 @@ void main() {
           cotizacion('1',
               status: Estatus.confirmada,
               contacto: 'Laura Méndez, +52 777 123 4567'));
+      expect(find.text('Laura Méndez'), findsOneWidget);
       await tocar(t, find.text('+52 777 123 4567'));
       await tocar(t, find.text('compras@angeles.mx'));
       final enlaces = [
@@ -571,6 +575,29 @@ void main() {
       ];
       expect(enlaces.first, 'tel:+527771234567');
       expect(enlaces.last, startsWith('mailto:compras@angeles.mx?subject='));
+    });
+
+    testWidgets('telefonoContacto sale con formato y se puede tocar',
+        (t) async {
+      final abiertos = escuchar(
+          t, const MethodChannel('plugins.flutter.io/url_launcher'),
+          respuesta: true);
+      await abrirDetalle(
+          t,
+          cotizacion('1',
+              status: Estatus.confirmada,
+              contacto: 'Laura',
+              telefono: '+524420000000'));
+      await tocar(t, find.text('+52 442 000 0000'));
+      expect((abiertos.first.arguments as Map)['url'], 'tel:+524420000000');
+    });
+
+    testWidgets('sin teléfono no muestra nada', (t) async {
+      await abrirDetalle(
+          t, cotizacion('1', status: Estatus.confirmada, contacto: 'Laura'));
+      expect(find.text('Laura'), findsOneWidget);
+      expect(find.text('Teléfono'), findsNothing);
+      expect(find.byIcon(Icons.phone_outlined), findsNothing);
     });
 
     testWidgets('copiar folio avisa', (t) async {

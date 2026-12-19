@@ -187,7 +187,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(
                     _registro
                         ? 'Solo necesitas tu correo y una contraseña.'
-                        : 'Cotiza el diagnóstico de tu equipo de imagenología y recibe tu cotización en minutos.',
+                        : 'Recibe tu cotización en minutos.',
                     style: const TextStyle(color: IfixColors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 20),

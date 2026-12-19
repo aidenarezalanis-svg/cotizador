@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/catalogo.dart';
+import '../data/contacto.dart';
 import '../data/panel.dart';
 import '../models/modelos.dart';
 import '../services/correo_service.dart';
@@ -121,7 +122,7 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
     try {
       await compartirPdfCotizacion(
         c,
-        nombreCliente: c.ingresoContact ?? c.hospitalName,
+        nombreCliente: c.hospitalName,
       );
     } catch (e) {
       if (mounted) {
@@ -317,10 +318,10 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
       (c.ingresoContact ?? '').trim().isNotEmpty;
 
   Widget _datosIngreso(Cotizacion c) {
-    final contacto = c.ingresoContact!;
+    final contacto = Contacto.deCotizacion(c);
     return _seccion('Datos de ingreso', [
-      FilaDato('Contacto', contacto),
-      for (final telefono in telefonosEn(contacto))
+      if (contacto.nombre.isNotEmpty) FilaDato('Contacto', contacto.nombre),
+      for (final telefono in contacto.telefonos)
         _enlace(
           Icons.phone_outlined,
           'Teléfono',

@@ -52,6 +52,7 @@ bool coincideBusqueda(Cotizacion c, String busqueda) {
     c.hospitalName,
     c.city,
     c.ingresoContact ?? '',
+    c.telefonoContacto ?? '',
     c.notificationEmail,
     c.brand,
     c.model,
@@ -83,18 +84,6 @@ Set<AccionDetalle> accionesDe(Cotizacion c) => switch (c.status) {
       // Cancelada antes de tener precio: no hay PDF que ver.
       _ => {if (!c.esManual) AccionDetalle.verPdf},
     };
-
-final _telefono = RegExp(r'[+(]?\d[\d\s().-]{6,}\d');
-
-/// Teléfonos escritos dentro de un texto libre ("Laura, 777 123 4567").
-List<String> telefonosEn(String texto) => [
-      for (final m in _telefono.allMatches(texto))
-        if (soloDigitos(m[0]!).length case >= 8 && <= 13) m[0]!,
-    ];
-
-/// Deja el teléfono como lo necesita un enlace tel:.
-String soloDigitos(String telefono) =>
-    telefono.replaceAll(RegExp(r'\D'), '');
 
 /// Números de las tarjetas de arriba del Panel.
 class ResumenPanel {
