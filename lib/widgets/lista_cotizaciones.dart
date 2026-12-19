@@ -49,6 +49,16 @@ String fraseEstado(String estatus) => switch (estatus) {
       _ => 'Cancelada',
     };
 
+/// Lo mismo, en palabras del equipo iFix.
+String fraseEstadoAdmin(String estatus) => switch (estatus) {
+      Estatus.pendienteAsesor => 'Necesita tu precio',
+      Estatus.generada => 'Esperando al cliente',
+      Estatus.aceptada ||
+      Estatus.confirmada =>
+        'Confirmada · agendar visita',
+      _ => 'Cancelada',
+    };
+
 /// "Preventivo de tomografía", "Correctivo de rayos X".
 String tituloNatural(Cotizacion c) {
   final m = c.modalityLabel;
@@ -76,6 +86,13 @@ String precioCorto(double v) => NumberFormat.currency(
       symbol: r'$',
       decimalDigits: (v * 100).round() % 100 == 0 ? 0 : 2,
     ).format(v);
+
+/// "$18,676 MXN", siempre sin centavos.
+String precioEntero(double v) => '${NumberFormat.currency(
+      locale: 'es_MX',
+      symbol: r'$',
+      decimalDigits: 0,
+    ).format(v)} MXN';
 
 /// Contenido de "Mis cotizaciones": grupos, buscador y estado vacío.
 class ListaCotizaciones extends StatefulWidget {
@@ -179,86 +196,163 @@ class _ListaCotizacionesState extends State<ListaCotizaciones> {
   }
 }
 
-/// Tarjeta para el cliente: qué pidió, cuánto cuesta y qué sigue.
+/// Ícono y frase del estado; nunca se distingue solo por color.
+class EstadoEnFrase extends StatelessWidget {
+  const EstadoEnFrase(this.status, {super.key, this.paraAdmin = false});
+  final String status;
+  final bool paraAdmin;
+
+  (IconData, Color) get _cliente => switch (GrupoCotizacion.de(status)) {
+        GrupoCotizacion.respuesta => (
+            Icons.mark_chat_unread_outlined,
+            IfixColors.primary
+          ),
+        GrupoCotizacion.revision => (
+            Icons.engineering_outlined,
+            IfixColors.onWarning
+          ),
+        GrupoCotizacion.confirmadas => (
+            Icons.event_available_outlined,
+            IfixColors.onSuccess
+          ),
+        GrupoCotizacion.canceladas => (
+            Icons.cancel_outlined,
+            IfixColors.onSurfaceVariant
+          ),
+      };
+
+  (IconData, Color) get _admin => switch (status) {
+        Estatus.pendienteAsesor => (Icons.sell_outlined, IfixColors.primary),
+        Estatus.generada => (
+            Icons.hourglass_empty,
+            IfixColors.onSurfaceVariant
+          ),
+        Estatus.aceptada ||
+        Estatus.confirmada =>
+          (Icons.event_available_outlined, IfixColors.onSuccess),
+        _ => (Icons.cancel_outlined, IfixColors.onSurfaceVariant),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final (icono, color) = paraAdmin ? _admin : _cliente;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icono, size: 20, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            paraAdmin ? fraseEstadoAdmin(status) : fraseEstado(status),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Para el cliente: qué pidió, cuánto cuesta y qué sigue. Con [.admin], para
+/// el equipo iFix: folio, equipo, hospital y qué falta por hacer.
 class TarjetaCotizacion extends StatelessWidget {
-  const TarjetaCotizacion({super.key, required this.c, required this.onTap});
+  const TarjetaCotizacion({super.key, required this.c, required this.onTap})
+      : paraAdmin = false;
+  const TarjetaCotizacion.admin(
+      {super.key, required this.c, required this.onTap})
+      : paraAdmin = true;
   final Cotizacion c;
   final VoidCallback onTap;
+  final bool paraAdmin;
 
   static const _secundario =
       TextStyle(fontSize: 14, color: IfixColors.onSurfaceVariant);
 
+  static String _unir(List<String?> datos) =>
+      datos.whereType<String>().where((v) => v.isNotEmpty).join(' · ');
+
   @override
-  Widget build(BuildContext context) {
-    final (icono, color) = switch (GrupoCotizacion.de(c.status)) {
-      GrupoCotizacion.respuesta => (
-          Icons.mark_chat_unread_outlined,
-          IfixColors.primary
-        ),
-      GrupoCotizacion.revision => (
-          Icons.engineering_outlined,
-          IfixColors.onWarning
-        ),
-      GrupoCotizacion.confirmadas => (
-          Icons.event_available_outlined,
-          IfixColors.onSuccess
-        ),
-      GrupoCotizacion.canceladas => (
-          Icons.cancel_outlined,
-          IfixColors.onSurfaceVariant
-        ),
-    };
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tituloNatural(c),
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                [c.brand, c.model].where((v) => v.isNotEmpty).join(' · '),
-                style: const TextStyle(fontSize: 15),
-              ),
-              const SizedBox(height: 14),
-              Row(children: [
-                Expanded(child: _precio()),
-                const SizedBox(width: 8),
-                Text(fechaRelativa(c.creada), style: _secundario),
-              ]),
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(icono, size: 20, color: color),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      fraseEstado(c.status),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: color,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text('Folio ${c.folio}', style: _secundario),
-            ],
+  Widget build(BuildContext context) => Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: paraAdmin ? _admin() : _cliente(),
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
+
+  List<Widget> _cliente() => [
+        Text(
+          tituloNatural(c),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(_unir([c.brand, c.model]), style: const TextStyle(fontSize: 15)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: _precio()),
+          const SizedBox(width: 8),
+          Text(fechaRelativa(c.creada), style: _secundario),
+        ]),
+        const SizedBox(height: 14),
+        EstadoEnFrase(c.status),
+        const SizedBox(height: 10),
+        Text('Folio ${c.folio}', style: _secundario),
+      ];
+
+  List<Widget> _admin() => [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.folio,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: IfixColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _unir([tituloNatural(c), '${c.brand} ${c.model}'.trim()]),
+                    style: const TextStyle(fontSize: 15),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_unir([c.hospitalName, c.ingresoContact]),
+                      style: _secundario),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  c.esManual ? 'Sin precio' : precioEntero(c.total),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(fechaRelativa(c.creada), style: _secundario),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        EstadoEnFrase(c.status, paraAdmin: true),
+      ];
 
   Widget _precio() {
     if (c.status == Estatus.pendienteAsesor) {

@@ -300,6 +300,53 @@ void main() {
     Rect marco(WidgetTester t, int i) =>
         t.getRect(find.byType(AnimatedContainer).at(i));
 
+    /// La cápsula completa, con su borde.
+    Rect capsula(WidgetTester t) => t.getRect(find
+        .descendant(
+            of: find.byType(BarraPestanas), matching: find.byType(DecoratedBox))
+        .first);
+
+    /// Centrada en la pantalla, con 16 de margen o más, y las pestañas juntas
+    /// (8 entre ellas) al centro de la cápsula.
+    void centrada(WidgetTester t, int cuantas) {
+      final barra = capsula(t);
+      expect(barra.center.dx, closeTo(180, 0.01));
+      expect(barra.width, inInclusiveRange(200, 360 - 32));
+      for (var i = 1; i < cuantas; i++) {
+        expect(marco(t, i).left - marco(t, i - 1).right, closeTo(8, 0.01));
+      }
+      expect((marco(t, 0).left + marco(t, cuantas - 1).right) / 2,
+          closeTo(180, 0.01));
+    }
+
+    for (final cuantas in [2, 3, 4]) {
+      testWidgets('con $cuantas pestañas sigue centrada al cambiar', (t) async {
+        await abrir(t, cuantas);
+        centrada(t, cuantas);
+        for (final i in [cuantas - 1, 0, 1]) {
+          await t.tap(find.text(nombres[i]).evaluate().isEmpty
+              ? find.byTooltip(nombres[i])
+              : find.text(nombres[i]));
+          for (var cuadro = 0; cuadro < 8; cuadro++) {
+            await t.pump(const Duration(milliseconds: 50));
+            centrada(t, cuantas);
+          }
+          await t.pumpAndSettle();
+        }
+      });
+    }
+
+    testWidgets('la barra cambia de ancho poco a poco', (t) async {
+      await abrir(t, 3);
+      final inicio = capsula(t).width;
+      await t.tap(find.byTooltip('Cuenta'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 175));
+      final medio = capsula(t).width;
+      await t.pumpAndSettle();
+      expect(medio, inExclusiveRange(capsula(t).width, inicio));
+    });
+
     for (final cuantas in [3, 4]) {
       testWidgets('caben $cuantas pestañas en 360 dp', (t) async {
         final semantica = t.ensureSemantics();

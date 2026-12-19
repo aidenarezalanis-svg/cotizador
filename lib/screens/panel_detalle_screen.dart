@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/catalogo.dart';
+import '../data/panel.dart';
 import '../models/modelos.dart';
 import '../services/correo_service.dart';
 import '../services/firebase_service.dart';
 import '../services/pdf_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/lista_cotizaciones.dart';
 
 /// Panel iFix: detalle de una cotización y, si está en revisión,
 /// el formulario para que el asesor ponga el precio y la envíe.
@@ -25,10 +28,17 @@ class PanelDetalleScreen extends StatefulWidget {
 }
 
 class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
+  static const _etiqueta =
+      TextStyle(fontSize: 14, color: IfixColors.onSurfaceVariant);
+  static final _numeros = [
+    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+  ];
+
   late final Stream<Cotizacion?> _stream =
       FirebaseService.instance.cotizacion(widget.cotizacionId);
 
   final _form = GlobalKey<FormState>();
+  final _seccionPrecio = GlobalKey();
   final _precio = TextEditingController();
   final _viaticosLabel = TextEditingController();
   final _viaticos = TextEditingController();
@@ -47,6 +57,12 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
   double _num(String t) =>
       double.tryParse(t.replaceAll(',', '').replaceAll(r'$', '').trim()) ?? 0;
 
+  ({double subtotal, double iva, double total}) get _totales {
+    final subtotal = _num(_precio.text) + _num(_viaticos.text);
+    final iva = (subtotal * ivaTasa * 100).roundToDouble() / 100;
+    return (subtotal: subtotal, iva: iva, total: subtotal + iva);
+  }
+
   void _prellenar(Cotizacion c) {
     if (_prellenado) return;
     _prellenado = true;
@@ -56,7 +72,14 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
   }
 
   Future<void> _enviar(Cotizacion c) async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      // El precio siempre está a la vista; este campo puede no estarlo.
+      final seccion = _seccionPrecio.currentContext;
+      if (_viaticosLabel.text.trim().isEmpty && seccion != null) {
+        Scrollable.ensureVisible(seccion);
+      }
+      return;
+    }
     setState(() => _enviando = true);
     final svc = FirebaseService.instance;
     try {
@@ -94,95 +117,364 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
     }
   }
 
-  Widget _formularioPrecio(Cotizacion c) {
-    _prellenar(c);
-    final precio = _num(_precio.text);
-    final viaticos = _num(_viaticos.text);
-    final subtotal = precio + viaticos;
-    final iva = (subtotal * ivaTasa * 100).roundToDouble() / 100;
-    final total = subtotal + iva;
-    final numeros = [
-      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-    ];
-    String? positivo(String? v) =>
-        (v == null || _num(v) <= 0) ? 'Escribe un monto mayor a 0' : null;
+  Future<void> _verPdf(Cotizacion c) async {
+    try {
+      await compartirPdfCotizacion(
+        c,
+        nombreCliente: c.ingresoContact ?? c.hospitalName,
+      );
+    } catch (e) {
+      if (mounted) {
+        mostrarMensaje(context, mensajeAmigable(e, 'No pudimos generar el PDF'),
+            error: true);
+      }
+    }
+  }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const TituloSeccion('Cotizar esta solicitud'),
-              Text(c.diagnosticConcept,
-                  style: const TextStyle(color: IfixColors.onSurfaceVariant)),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _precio,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: numeros,
-                decoration: const InputDecoration(
-                  labelText: 'Precio del servicio (MXN, sin IVA)',
-                  prefixText: r'$ ',
-                ),
-                validator: positivo,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _viaticosLabel,
-                decoration:
-                    const InputDecoration(labelText: 'Concepto de viáticos'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Campo obligatorio' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _viaticos,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: numeros,
-                decoration: const InputDecoration(
-                  labelText: 'Viáticos (MXN)',
-                  prefixText: r'$ ',
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _nota,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Nota para el cliente (opcional)',
-                  hintText: 'Refacciones incluidas, tiempo estimado, alcance...',
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilaDato('Subtotal', formatoMoneda(subtotal)),
-              FilaDato('IVA (16 %)', formatoMoneda(iva)),
-              const Divider(),
-              FilaDato('Total', formatoMoneda(total), fuerte: true),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _enviando ? null : () => _enviar(c),
-                icon: _enviando
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.send),
-                label: const Text('Enviar cotización al cliente'),
-              ),
-            ],
-          ),
-        ),
+  Future<void> _reenviar(Cotizacion c) async {
+    setState(() => _enviando = true);
+    final error =
+        await enviarCotizacionPorCorreo(c, nombreCliente: c.hospitalName);
+    if (!mounted) return;
+    setState(() => _enviando = false);
+    if (error != null) debugPrint('[panel] reenvío: $error');
+    mostrarMensaje(
+      context,
+      error == null
+          ? 'Correo reenviado a ${c.notificationEmail}'
+          : 'No pudimos reenviar el correo. Inténtalo de nuevo en un momento.',
+      error: error != null,
+    );
+  }
+
+  Future<void> _copiarFolio(Cotizacion c) async {
+    await Clipboard.setData(ClipboardData(text: c.folio));
+    if (mounted) mostrarMensaje(context, 'Folio copiado');
+  }
+
+  Future<void> _abrirEnlace(Uri enlace) async {
+    var abierto = false;
+    try {
+      abierto = await launchUrl(enlace);
+    } catch (e) {
+      debugPrint('[panel] no se pudo abrir ${enlace.scheme}: $e');
+    }
+    if (!abierto && mounted) {
+      mostrarMensaje(
+          context, 'No encontramos una app para abrirlo en este dispositivo.',
+          error: true);
+    }
+  }
+
+  Widget _acciones(Cotizacion c) {
+    final acciones = accionesDe(c);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (acciones.contains(AccionDetalle.verPdf)) ...[
+            FilledButton.icon(
+              onPressed: () => _verPdf(c),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('Ver PDF'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (acciones.contains(AccionDetalle.reenviarCorreo)) ...[
+            OutlinedButton.icon(
+              onPressed: _enviando ? null : () => _reenviar(c),
+              icon: _enviando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.forward_to_inbox),
+              label: const Text('Reenviar correo al cliente'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Wrap(spacing: 8, children: [
+            TextButton.icon(
+              onPressed: () => _copiarFolio(c),
+              icon: const Icon(Icons.copy),
+              label: const Text('Copiar folio'),
+            ),
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).pop(c.hospitalName),
+              icon: const Icon(Icons.local_hospital_outlined),
+              label: const Text('Ver más de este hospital'),
+            ),
+          ]),
+        ],
       ),
     );
   }
+
+  /// Dato que se toca para llamar o escribir.
+  Widget _enlace(IconData icono, String etiqueta, String valor, Uri enlace) =>
+      Semantics(
+        link: true,
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(icono, color: IfixColors.primary),
+          title: Text(
+            valor,
+            style: const TextStyle(
+              fontSize: 16,
+              color: IfixColors.primary,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+          subtitle: Text(etiqueta, style: _etiqueta),
+          onTap: () => _abrirEnlace(enlace),
+        ),
+      );
+
+  Widget _correo(Cotizacion c) => _enlace(
+        Icons.mail_outline,
+        'Correo',
+        c.notificationEmail,
+        Uri(
+          scheme: 'mailto',
+          path: c.notificationEmail,
+          query: 'subject=${Uri.encodeComponent('Cotización ${c.folio}')}',
+        ),
+      );
+
+  Widget _seccion(String titulo, List<Widget> hijos, {Key? key}) => Padding(
+        key: key,
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(titulo,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 10),
+                ...hijos,
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _encabezado(Cotizacion c) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(
+              c.folio,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: IfixColors.primary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text('Recibida el ${formatoFecha(c.creada)}', style: _etiqueta),
+            const SizedBox(height: 10),
+            EstadoEnFrase(c.status, paraAdmin: true),
+          ],
+        ),
+      );
+
+  Widget _equipoYFalla(Cotizacion c) => _seccion('Equipo y falla', [
+        FilaDato('Servicio', tituloNatural(c)),
+        FilaDato('Equipo', c.equipmentName),
+        FilaDato('Marca / modelo', '${c.brand} ${c.model}'),
+        if (!c.esPreventivo) ...[
+          const SizedBox(height: 10),
+          const Text('Falla reportada', style: _etiqueta),
+          const SizedBox(height: 2),
+          Text(c.problemDescription, style: const TextStyle(fontSize: 16)),
+        ],
+        if (c.photoUrls.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final f in c.photoUrls)
+              FotoDataUrl(f, size: 96, ampliable: true),
+          ]),
+        ],
+      ]);
+
+  Widget _hospitalYContacto(Cotizacion c) => _seccion('Hospital y contacto', [
+        FilaDato('Hospital', c.hospitalName),
+        FilaDato('Ciudad', c.city),
+        if (!_tieneIngreso(c)) _correo(c),
+      ]);
+
+  bool _tieneIngreso(Cotizacion c) =>
+      FiltroPanel.confirmadas.incluye(c) &&
+      (c.ingresoContact ?? '').trim().isNotEmpty;
+
+  Widget _datosIngreso(Cotizacion c) {
+    final contacto = c.ingresoContact!;
+    return _seccion('Datos de ingreso', [
+      FilaDato('Contacto', contacto),
+      for (final telefono in telefonosEn(contacto))
+        _enlace(
+          Icons.phone_outlined,
+          'Teléfono',
+          telefono,
+          Uri(
+            scheme: 'tel',
+            path: '${telefono.startsWith('+') ? '+' : ''}'
+                '${soloDigitos(telefono)}',
+          ),
+        ),
+      _correo(c),
+      FilaDato('Ubicación', c.ingresoAddress ?? '—'),
+      FilaDato('Lugar de atención', c.ingresoArea ?? '—'),
+      const SizedBox(height: 6),
+      const Text('Instrucciones', style: _etiqueta),
+      const SizedBox(height: 2),
+      Text(c.ingresoInstructions ?? '—'),
+    ]);
+  }
+
+  Widget _precioFijo(Cotizacion c) => _seccion('Precio', [
+        // Cancelada antes de que se cotizara.
+        if (c.esManual)
+          const Text('Sin precio')
+        else ...[
+          FilaDato(c.diagnosticConcept, formatoMoneda(c.diagnosticPrice)),
+          FilaDato(c.travelLabel, formatoMoneda(c.travelPrice)),
+          FilaDato('IVA (16 %)', formatoMoneda(c.iva)),
+          const Divider(),
+          FilaDato('Total', formatoMoneda(c.total), fuerte: true),
+          const SizedBox(height: 8),
+          Text(
+            c.elaboradoPor == null
+                ? 'Elaborada automáticamente con el catálogo'
+                : 'Elaborada por ${c.elaboradoPor}',
+            style: _etiqueta,
+          ),
+        ],
+        if (c.notaAsesor != null) ...[
+          const SizedBox(height: 6),
+          Text('Nota: ${c.notaAsesor}'),
+        ],
+      ]);
+
+  /// Lo que acompaña al precio, que se escribe en [_barraPrecio].
+  Widget _precioEditable(Cotizacion c) {
+    final t = _totales;
+    return _seccion(key: _seccionPrecio, 'Precio', [
+      Text(c.diagnosticConcept, style: _etiqueta),
+      const SizedBox(height: 14),
+      TextFormField(
+        controller: _viaticosLabel,
+        decoration: const InputDecoration(labelText: 'Concepto de viáticos'),
+        validator: (v) =>
+            (v == null || v.trim().isEmpty) ? 'Campo obligatorio' : null,
+      ),
+      const SizedBox(height: 14),
+      TextFormField(
+        controller: _viaticos,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: _numeros,
+        decoration: const InputDecoration(
+          labelText: 'Viáticos (MXN)',
+          prefixText: r'$ ',
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 14),
+      TextFormField(
+        controller: _nota,
+        maxLines: 3,
+        decoration: const InputDecoration(
+          labelText: 'Nota para el cliente (opcional)',
+          hintText: 'Refacciones incluidas, tiempo estimado, alcance...',
+        ),
+      ),
+      const SizedBox(height: 14),
+      FilaDato('Subtotal', formatoMoneda(t.subtotal)),
+      FilaDato('IVA (16 %)', formatoMoneda(t.iva)),
+      const Divider(),
+      FilaDato('Total', formatoMoneda(t.total), fuerte: true),
+    ]);
+  }
+
+  /// Precio y envío, siempre a la vista mientras la solicitud está pendiente.
+  Widget _barraPrecio(Cotizacion c) => Material(
+        color: Colors.white,
+        elevation: 8,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Contenedor(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _precio,
+                          enabled: !_enviando,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          inputFormatters: _numeros,
+                          style: const TextStyle(
+                              fontSize: 20, fontWeight: FontWeight.w700),
+                          decoration: const InputDecoration(
+                            labelText: 'Precio sin IVA',
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                            prefixText: r'$ ',
+                            hintText: '0',
+                            errorMaxLines: 2,
+                          ),
+                          validator: (v) => (v == null || _num(v) <= 0)
+                              ? 'Escribe un monto mayor a 0'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(64, 56),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: _enviando ? null : () => _enviar(c),
+                          child: _enviando
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Text('Enviar cotización',
+                                  textAlign: TextAlign.center),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Total con viáticos e IVA: ${formatoMoneda(_totales.total)}',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => StreamBuilder<Cotizacion?>(
@@ -192,7 +484,16 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
           if (snap.hasError) {
             return Scaffold(
               appBar: AppBar(title: const Text('Panel iFix')),
-              body: Center(child: Text('Error: ${snap.error}')),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    mensajeAmigable(
+                        snap.error!, 'No pudimos abrir la cotización'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
             );
           }
           if (c == null) {
@@ -201,143 +502,37 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
               body: const Center(child: CircularProgressIndicator()),
             );
           }
-          final enRevision = c.status == Estatus.pendienteAsesor;
+          final pendiente = accionesDe(c).contains(AccionDetalle.cotizar);
+          if (pendiente) _prellenar(c);
 
           return Scaffold(
             appBar: AppBar(
-              title: Text(c.folio),
-              actions: [
-                if (!c.esManual)
-                  IconButton(
-                    tooltip: 'Descargar PDF',
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                    onPressed: () => compartirPdfCotizacion(
-                      c,
-                      nombreCliente: c.ingresoContact ?? c.hospitalName,
+              title: Text(pendiente ? 'Cotizar solicitud' : 'Cotización'),
+            ),
+            // La barra va en el cuerpo para que el teclado no la tape.
+            body: Form(
+              key: _form,
+              child: Column(children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Contenedor(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _encabezado(c),
+                          _acciones(c),
+                          if (_tieneIngreso(c)) _datosIngreso(c),
+                          _equipoYFalla(c),
+                          _hospitalYContacto(c),
+                          if (pendiente) _precioEditable(c) else _precioFijo(c),
+                        ],
+                      ),
                     ),
                   ),
-              ],
-            ),
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Contenedor(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Expanded(
-                                child: SelectableText(
-                                  c.folio,
-                                  style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              EstadoChip(c.status),
-                            ]),
-                            Text('Recibida el ${formatoFecha(c.creada)}',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: IfixColors.onSurfaceVariant)),
-                            const Divider(height: 24),
-                            const TituloSeccion('Cliente'),
-                            FilaDato('Hospital', c.hospitalName),
-                            FilaDato('Ubicación', c.city),
-                            FilaDato('Correo', c.notificationEmail),
-                            const SizedBox(height: 8),
-                            const TituloSeccion('Solicitud'),
-                            FilaDato('Servicio',
-                                '${c.servicioLabel} ${c.modalityLabel}'),
-                            FilaDato('Equipo', c.equipmentName),
-                            FilaDato('Marca / modelo', '${c.brand} ${c.model}'),
-                            if (!c.esPreventivo) ...[
-                              const SizedBox(height: 6),
-                              const Text('Falla reportada',
-                                  style: TextStyle(
-                                      color: IfixColors.onSurfaceVariant)),
-                              Text(c.problemDescription),
-                            ],
-                            if (c.photoUrls.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Wrap(spacing: 8, runSpacing: 8, children: [
-                                for (final f in c.photoUrls)
-                                  FotoDataUrl(f, size: 96, ampliable: true),
-                              ]),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (enRevision)
-                      _formularioPrecio(c)
-                    else
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const TituloSeccion('Cotización'),
-                              FilaDato(c.diagnosticConcept,
-                                  formatoMoneda(c.diagnosticPrice)),
-                              FilaDato(
-                                  c.travelLabel, formatoMoneda(c.travelPrice)),
-                              FilaDato('IVA (16 %)', formatoMoneda(c.iva)),
-                              const Divider(),
-                              FilaDato('Total', formatoMoneda(c.total),
-                                  fuerte: true),
-                              const SizedBox(height: 8),
-                              Text(
-                                c.elaboradoPor == null
-                                    ? 'Elaborada automáticamente con el catálogo'
-                                    : 'Elaborada por ${c.elaboradoPor}',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: IfixColors.onSurfaceVariant),
-                              ),
-                              if (c.notaAsesor != null) ...[
-                                const SizedBox(height: 6),
-                                Text('Nota: ${c.notaAsesor}'),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (c.status == Estatus.confirmada) ...[
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const TituloSeccion('Datos de ingreso'),
-                              FilaDato('Contacto', c.ingresoContact ?? '—'),
-                              FilaDato('Ubicación', c.ingresoAddress ?? '—'),
-                              FilaDato(
-                                  'Lugar de atención', c.ingresoArea ?? '—'),
-                              const SizedBox(height: 4),
-                              const Text('Instrucciones',
-                                  style: TextStyle(
-                                      color: IfixColors.onSurfaceVariant)),
-                              Text(c.ingresoInstructions ?? '—'),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                  ],
                 ),
-              ),
+                if (pendiente) _barraPrecio(c),
+              ]),
             ),
           );
         },

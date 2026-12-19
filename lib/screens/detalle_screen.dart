@@ -212,8 +212,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: c.esManual
-                          ? const Text(
-                              'Un asesor revisará tu solicitud y te enviará el costo.')
+                          ? Text(c.status == Estatus.cancelada
+                              ? 'Se canceló antes de tener precio.'
+                              : 'Un asesor revisará tu solicitud y te enviará el costo.')
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [

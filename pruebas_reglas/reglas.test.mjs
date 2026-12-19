@@ -6,6 +6,7 @@
 //
 // Cada prueba describe algo que un cliente NO debe poder hacer (o sí).
 
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import {
@@ -16,6 +17,7 @@ import {
 import {
   collection,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   query,
@@ -223,6 +225,33 @@ describe('Leer cotizaciones', () => {
     await sembrar('q1', diagnosticoValido(CLIENTE));
     await sembrar('q2', diagnosticoValido(OTRO_CLIENTE));
     await assertSucceeds(getDocs(collection(db(ROSI), 'quotes')));
+  });
+
+  test('un admin puede pedir solo las pendientes y contar por estatus', async () => {
+    await sembrar('q1', diagnosticoValido(CLIENTE));
+    await sembrar('q2', correctivoValido(OTRO_CLIENTE));
+    const quotes = collection(db(ROSI), 'quotes');
+    const pendientes = await assertSucceeds(
+      getDocs(query(quotes, where('status', '==', 'pendiente_asesor'))),
+    );
+    assert.equal(pendientes.size, 1);
+    for (const [consulta, esperado] of [
+      [quotes, 2],
+      [query(quotes, where('status', '==', 'generada')), 1],
+      [query(quotes, where('status', 'in', ['aceptada', 'confirmada'])), 0],
+    ]) {
+      const conteo = await assertSucceeds(getCountFromServer(consulta));
+      assert.equal(conteo.data().count, esperado);
+    }
+  });
+
+  test('un cliente NO puede contar ni pedir las pendientes de todos', async () => {
+    await sembrar('q1', correctivoValido(OTRO_CLIENTE));
+    const pendientes = query(
+      collection(db(CLIENTE), 'quotes'), where('status', '==', 'pendiente_asesor'),
+    );
+    await assertFails(getDocs(pendientes));
+    await assertFails(getCountFromServer(pendientes));
   });
 
   test('registrarse con el correo de Rosi NO da acceso de admin', async () => {

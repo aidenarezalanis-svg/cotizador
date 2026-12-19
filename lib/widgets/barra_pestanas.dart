@@ -27,8 +27,9 @@ const double _rellenoPestana = (_toque - _tamanoIcono) / 2;
 
 const _estiloNombre = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
-/// Barra inferior flotante. La pestaña activa crece y muestra su nombre; las
-/// demás muestran solo el ícono y se recorren mientras la activa crece.
+/// Cápsula flotante centrada abajo, del ancho de su contenido. La pestaña
+/// activa crece y muestra su nombre; las demás muestran solo el ícono. La
+/// barra cambia de tamaño a la par, siempre centrada.
 class BarraPestanas extends StatelessWidget {
   const BarraPestanas({
     super.key,
@@ -44,10 +45,17 @@ class BarraPestanas extends StatelessWidget {
   static const _borde = Color(0xFFE6EAF5);
   static const _duracion = Duration(milliseconds: 350);
   static const double _margen = 16;
-  static const double _relleno = 5;
+  static const double _relleno = 8;
+  static const double _grosorBorde = 1;
+  static const double _entrePestanas = 8;
+  static const double _anchoMinimo = 200;
+
+  /// Lo que la barra ocupa además de sus pestañas, a lo ancho.
+  double get _anchoFijo =>
+      (_relleno + _grosorBorde) * 2 + _entrePestanas * (pestanas.length - 1);
 
   /// Lo que crece una pestaña al activarse: espacio + nombre, sin quitarles a
-  /// las demás su ancho mínimo.
+  /// las demás su ancho mínimo. Si no cabe, el nombre se recorta.
   double _anchoNombre(BuildContext context, String nombre, double disponible) {
     final pintor = TextPainter(
       text: TextSpan(
@@ -72,37 +80,44 @@ class BarraPestanas extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(_margen, 8, _margen, _margen),
-        child: Container(
-          height: _toque + _relleno * 2 + 2,
-          padding: const EdgeInsets.all(_relleno),
-          decoration: BoxDecoration(
-            color: _fondo,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: _borde),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1A2F387F),
-                blurRadius: 16,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: LayoutBuilder(
-              builder: (context, medidas) => Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < pestanas.length; i++)
-                    _Pestana(
-                      datos: pestanas[i],
-                      activa: i == activa,
-                      anchoNombre: _anchoNombre(
-                          context, pestanas[i].nombre, medidas.maxWidth),
-                      duracion: duracion,
-                      onTap: () => onCambiar(i),
-                    ),
+        child: LayoutBuilder(
+          builder: (context, medidas) => Center(
+            heightFactor: 1,
+            // Sin ancho propio: sigue cuadro a cuadro el de las pestañas.
+            child: Container(
+              constraints: const BoxConstraints(minWidth: _anchoMinimo),
+              padding: const EdgeInsets.all(_relleno),
+              decoration: BoxDecoration(
+                color: _fondo,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: _borde, width: _grosorBorde),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1A2F387F),
+                    blurRadius: 16,
+                    offset: Offset(0, 4),
+                  ),
                 ],
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < pestanas.length; i++) ...[
+                      if (i > 0) const SizedBox(width: _entrePestanas),
+                      _Pestana(
+                        datos: pestanas[i],
+                        activa: i == activa,
+                        anchoNombre: _anchoNombre(context, pestanas[i].nombre,
+                            medidas.maxWidth - _anchoFijo),
+                        duracion: duracion,
+                        onTap: () => onCambiar(i),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

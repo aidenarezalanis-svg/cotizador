@@ -4,10 +4,11 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 
 import '../config.dart';
 import '../data/catalogo.dart';
+import '../data/panel.dart';
 import '../models/modelos.dart';
 
 class EntradaCotizacion {
@@ -40,7 +41,12 @@ class EntradaCotizacion {
 
 class FirebaseService {
   FirebaseService._();
-  static final FirebaseService instance = FirebaseService._();
+  static FirebaseService _instance = FirebaseService._();
+  static FirebaseService get instance => _instance;
+
+  /// Permite probar las pantallas sin conectarse a Firebase.
+  @visibleForTesting
+  static set instance(FirebaseService s) => _instance = s;
 
   FirebaseAuth get auth => FirebaseAuth.instance;
 
@@ -221,12 +227,48 @@ class FirebaseService {
     }
   }
 
-  /// Todas las cotizaciones (solo equipo interno).
+  /// Cuántas cotizaciones carga [todasLasCotizaciones] como máximo.
+  static const int limiteRecientes = 200;
+
+  /// Las cotizaciones más recientes (solo equipo interno).
   Stream<List<Cotizacion>> todasLasCotizaciones() => _quotes
           .orderBy('createdAt', descending: true)
-          .limit(200)
+          .limit(limiteRecientes)
           .snapshots()
           .map((s) => s.docs.map(Cotizacion.fromDoc).toList());
+
+  /// TODAS las pendientes de asesor, sin límite, de la más antigua a la más
+  /// nueva. Se ordenan aquí y no con orderBy: así Firestore no exige crear un
+  /// índice compuesto (status + createdAt).
+  Stream<List<Cotizacion>> pendientesDeAsesor() => _quotes
+          .where('status', isEqualTo: Estatus.pendienteAsesor)
+          .snapshots()
+          .map((s) => s.docs.map(Cotizacion.fromDoc).toList()
+            ..sort((a, b) => a.creada.compareTo(b.creada)));
+
+  /// Conteos reales con count(), sin descargar las cotizaciones. Falta
+  /// "Por cotizar" a propósito: sale de [pendientesDeAsesor], en vivo.
+  ///
+  /// NOTA: "Confirmadas este mes" y su monto no salen de aquí. Contar o sumar
+  /// por estatus Y fecha (status + updatedAt) exige un índice compuesto en
+  /// Firestore; mientras no exista, se calculan con las cotizaciones cargadas.
+  Future<Map<FiltroPanel, int>> contarCotizaciones() async {
+    Future<int> contar(Query<Map<String, dynamic>> q) async =>
+        (await q.count().get()).count ?? 0;
+    final [esperando, confirmadas, canceladas, todas] = await Future.wait([
+      contar(_quotes.where('status', isEqualTo: Estatus.generada)),
+      contar(_quotes.where('status',
+          whereIn: [Estatus.aceptada, Estatus.confirmada])),
+      contar(_quotes.where('status', isEqualTo: Estatus.cancelada)),
+      contar(_quotes),
+    ]);
+    return {
+      FiltroPanel.esperando: esperando,
+      FiltroPanel.confirmadas: confirmadas,
+      FiltroPanel.canceladas: canceladas,
+      FiltroPanel.todas: todas,
+    };
+  }
 
   Future<Cotizacion?> obtenerCotizacion(String id) async {
     final d = await _quotes.doc(id).get();

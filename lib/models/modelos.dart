@@ -176,6 +176,7 @@ class Cotizacion {
     required this.total,
     required this.status,
     required this.creada,
+    this.actualizada,
     this.ingresoContact,
     this.ingresoAddress,
     this.ingresoArea,
@@ -210,6 +211,9 @@ class Cotizacion {
   final double total;
   final String status;
   final DateTime creada;
+
+  /// Último cambio; en una aceptada o confirmada, cuándo respondió el cliente.
+  final DateTime? actualizada;
   final String? ingresoContact;
   final String? ingresoAddress;
   final String? ingresoArea;
@@ -234,16 +238,16 @@ class Cotizacion {
         _ => 'Diagnóstico',
       };
 
-  /// Todavía sin precio: lo tiene que poner un asesor. "Otro" deja de ser
-  /// manual en cuanto el asesor lo cotiza.
-  bool get esManual =>
-      status == Estatus.pendienteAsesor || (modalityId == 'otro' && total <= 0);
+  /// Sin precio: lo tiene que poner un asesor, o se canceló antes de que lo
+  /// pusiera. Deja de ser manual en cuanto se cotiza.
+  bool get esManual => status == Estatus.pendienteAsesor || total <= 0;
 
   factory Cotizacion.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? <String, dynamic>{};
     double num0(Object? v) => (v is num) ? v.toDouble() : 0;
     String? opt(Object? v) => v == null ? null : '$v';
     final ts = d['createdAt'];
+    final cambio = d['updatedAt'];
     return Cotizacion(
       id: doc.id,
       ownerId: '${d['ownerId'] ?? ''}',
@@ -271,6 +275,7 @@ class Cotizacion {
       total: num0(d['total']),
       status: '${d['status'] ?? Estatus.generada}',
       creada: ts is Timestamp ? ts.toDate() : DateTime.now(),
+      actualizada: cambio is Timestamp ? cambio.toDate() : null,
       ingresoContact: opt(d['ingresoContact']),
       ingresoAddress: opt(d['ingresoAddress']),
       ingresoArea: opt(d['ingresoArea']),

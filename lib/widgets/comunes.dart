@@ -25,11 +25,21 @@ final _titulos = RegExp(
   caseSensitive: false,
 );
 
+String _sinTitulo(String nombreCompleto) =>
+    nombreCompleto.trim().replaceFirst(_titulos, '');
+
 /// "Dra. Laura Méndez" → "Hola, Laura". Sin nombre, solo "Hola".
 String saludoPara(String nombreCompleto) {
-  final nombre = nombreCompleto.trim().replaceFirst(_titulos, '');
+  final nombre = _sinTitulo(nombreCompleto);
   if (nombre.isEmpty) return 'Hola';
   return 'Hola, ${nombre.split(RegExp(r'\s+')).first}';
+}
+
+/// "Dra. Laura Méndez" → "L". Sin nombre, la inicial del correo.
+String inicialDe(Perfil p) {
+  final nombre = _sinTitulo(p.displayName);
+  final texto = nombre.isEmpty ? p.email.trim() : nombre;
+  return texto.isEmpty ? '?' : texto.characters.first.toUpperCase();
 }
 
 /// Mensaje breve abajo de la pantalla. Los avisos de "error" usan un tono
@@ -80,15 +90,16 @@ String mensajeAmigable(Object error, String queIntentabamos) {
 
 /// Ancho máximo para que en web/tablet se vea como app móvil.
 class Contenedor extends StatelessWidget {
-  const Contenedor({super.key, required this.child});
+  const Contenedor({super.key, required this.child, this.anchoMaximo = 560});
   final Widget child;
+  final double anchoMaximo;
 
   @override
   Widget build(BuildContext context) => Align(
         alignment: Alignment.topCenter,
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: BoxConstraints(maxWidth: anchoMaximo),
           child: child,
         ),
       );
@@ -332,83 +343,6 @@ class Aviso extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      );
-}
-
-/// Tarjeta de un folio en las listas.
-class TarjetaFolio extends StatelessWidget {
-  const TarjetaFolio({
-    super.key,
-    required this.c,
-    required this.onTap,
-    this.subtitulo,
-  });
-  final Cotizacion c;
-  final VoidCallback onTap;
-
-  /// Línea extra (en el Panel iFix: hospital y ciudad).
-  final String? subtitulo;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.folio,
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${c.servicioCorto} · ${c.modalityLabel} · ${c.brand}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (subtitulo != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitulo!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ],
-                      const SizedBox(height: 2),
-                      Text(
-                        formatoFecha(c.creada),
-                        style: const TextStyle(
-                            color: IfixColors.onSurfaceVariant, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    EstadoChip(c.status),
-                    const SizedBox(height: 6),
-                    Text(
-                      c.esManual ? 'Por cotizar' : formatoMoneda(c.total),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ),
       );
 }
