@@ -32,13 +32,6 @@ String saludoPara(String nombreCompleto) {
   return 'Hola, ${nombre.split(RegExp(r'\s+')).first}';
 }
 
-/// Texto bajo el saludo: hospital (si hay) y la pregunta.
-String preguntaInicio(String hospital) {
-  const pregunta = '¿Qué necesitas cotizar hoy?';
-  final h = hospital.trim();
-  return h.isEmpty ? pregunta : '$h · $pregunta';
-}
-
 /// Mensaje breve abajo de la pantalla. Los avisos de "error" usan un tono
 /// suave (no rojo) y un ícono, para no asustar al usuario.
 void mostrarMensaje(BuildContext context, String texto, {bool error = false}) {

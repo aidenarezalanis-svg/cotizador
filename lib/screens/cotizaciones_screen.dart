@@ -5,18 +5,21 @@ import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/lista_cotizaciones.dart';
 import 'detalle_screen.dart';
 import 'modalidad_screen.dart';
 
-/// Menú de Cotizaciones: 6 secciones (solo Diagnóstico es real) + folios recientes.
+/// Menú de Cotizaciones: 6 secciones (solo Diagnóstico es real) + cotizaciones recientes.
 class CotizacionesScreen extends StatefulWidget {
   const CotizacionesScreen({
     super.key,
     required this.perfil,
     required this.onVerFolios,
+    required this.onVerCuenta,
   });
   final Perfil perfil;
   final VoidCallback onVerFolios;
+  final VoidCallback onVerCuenta;
 
   @override
   State<CotizacionesScreen> createState() => _CotizacionesScreenState();
@@ -77,6 +80,16 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
       appBar: AppBar(
         titleSpacing: 16,
         title: const LogoIfix(size: 34),
+        actions: [
+          if (widget.perfil.hospitalName.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: ChipHospital(
+                hospital: widget.perfil.hospitalName.trim(),
+                onTap: widget.onVerCuenta,
+              ),
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -92,8 +105,8 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              Text(preguntaInicio(widget.perfil.hospitalName),
-                  style: const TextStyle(color: IfixColors.onSurfaceVariant)),
+              const Text('¿Qué necesitas cotizar hoy?',
+                  style: TextStyle(color: IfixColors.onSurfaceVariant)),
               const SizedBox(height: 16),
               GridView.count(
                 crossAxisCount: 2,
@@ -109,7 +122,7 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
               ),
               const SizedBox(height: 24),
               Row(children: [
-                const Expanded(child: TituloSeccion('Folios recientes')),
+                const Expanded(child: TituloSeccion('Cotizaciones recientes')),
                 TextButton(
                     onPressed: widget.onVerFolios,
                     child: const Text('Ver todos')),
@@ -118,7 +131,8 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
                 stream: _cotizaciones,
                 builder: (context, snap) {
                   if (snap.hasError) {
-                    return Text('No se pudieron cargar tus folios: ${snap.error}');
+                    return Text(
+                        'No se pudieron cargar tus cotizaciones: ${snap.error}');
                   }
                   if (!snap.hasData) {
                     return const Padding(
@@ -139,8 +153,8 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
                   return Column(children: [
                     for (final c in recientes)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: TarjetaFolio(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: TarjetaCotizacion(
                           c: c,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -159,6 +173,31 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
       ),
     );
   }
+}
+
+/// Hospital del usuario en el encabezado; al tocarlo se abre Cuenta.
+class ChipHospital extends StatelessWidget {
+  const ChipHospital({super.key, required this.hospital, required this.onTap});
+  final String hospital;
+  final VoidCallback onTap;
+
+  static const _color = Color(0xFF1E2459);
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints:
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
+        child: ActionChip(
+          avatar: const Icon(Icons.local_hospital_outlined, color: _color),
+          label: Text(hospital, maxLines: 1, overflow: TextOverflow.ellipsis),
+          labelStyle: const TextStyle(fontSize: 14, color: _color),
+          backgroundColor: IfixColors.secondaryContainer,
+          side: BorderSide.none,
+          shape: const StadiumBorder(),
+          tooltip: '$hospital: ver en Cuenta',
+          onPressed: onTap,
+        ),
+      );
 }
 
 class _TarjetaSeccion extends StatelessWidget {

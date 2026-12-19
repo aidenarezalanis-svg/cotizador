@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:image_picker/image_picker.dart';
 
 import '../data/catalogo.dart';
@@ -124,13 +125,34 @@ class _FormularioScreenState extends State<FormularioScreen> {
         duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
   }
 
-  void _usarEjemplo() {
+  /// Para pruebas: llena solo el paso que se está viendo.
+  Future<void> _usarEjemplo() async {
     final m = widget.modalidad;
+    final paso = _pasos[_i];
+    String? foto;
+    if (paso == _Paso.fotos) {
+      if (_fotos.length >= 3) return;
+      final datos = await rootBundle.load('assets/icono/icono_app.png');
+      if (!mounted) return;
+      foto = FirebaseService.aDataUrl(datos.buffer
+          .asUint8List(datos.offsetInBytes, datos.lengthInBytes));
+    }
     setState(() {
-      if (_esOtro) _equipo.text = m.defaultEquipo;
-      _marca = m.defaultMarca;
-      _modelo.text = m.defaultModelo;
-      if (!widget.preventivo) _falla.text = m.defaultFalla;
+      switch (paso) {
+        case _Paso.equipo:
+          if (_esOtro) _equipo.text = m.defaultEquipo;
+          _marca = m.defaultMarca;
+          _modelo.text = m.defaultModelo;
+        case _Paso.problema:
+          _falla.text = m.defaultFalla;
+        case _Paso.fotos:
+          if (_fotos.length < 3) _fotos.add(foto!);
+        case _Paso.ubicacion:
+          _hospital.text = 'Hospital de Ejemplo';
+          _ciudad.text = 'Cuernavaca';
+        case _Paso.resumen:
+          break;
+      }
       _pista = null;
     });
   }
@@ -338,8 +360,10 @@ class _FormularioScreenState extends State<FormularioScreen> {
           controller: _falla,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'Ej. Aparece el error E-402 al iniciar el estudio',
+          decoration: InputDecoration(
+            hintText: 'Ej. ${widget.modalidad.defaultFalla}',
+            hintMaxLines: 4,
+            hintStyle: const TextStyle(color: IfixColors.outline),
           ),
           onChanged: (_) => setState(() => _pista = null),
         ),
@@ -558,11 +582,12 @@ class _FormularioScreenState extends State<FormularioScreen> {
           ),
           title: Text('${widget.seccion.title} · ${widget.modalidad.label}'),
           actions: [
-            IconButton(
-              tooltip: 'Llenar con datos de ejemplo',
-              icon: const Icon(Icons.auto_fix_high_outlined),
-              onPressed: _usarEjemplo,
-            ),
+            if (!ultimo)
+              IconButton(
+                tooltip: 'Llenar este paso con datos de ejemplo',
+                icon: const Icon(Icons.auto_fix_high_outlined),
+                onPressed: _usarEjemplo,
+              ),
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),

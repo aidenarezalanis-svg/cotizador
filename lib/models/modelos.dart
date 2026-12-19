@@ -215,8 +215,10 @@ class Cotizacion {
         _ => 'Diagnóstico',
       };
 
+  /// Todavía sin precio: lo tiene que poner un asesor. "Otro" deja de ser
+  /// manual en cuanto el asesor lo cotiza.
   bool get esManual =>
-      modalityId == 'otro' || status == Estatus.pendienteAsesor;
+      status == Estatus.pendienteAsesor || (modalityId == 'otro' && total <= 0);
 
   factory Cotizacion.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? <String, dynamic>{};

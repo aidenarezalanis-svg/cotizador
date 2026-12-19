@@ -65,8 +65,12 @@ class _HomeShellState extends State<HomeShell> {
                 CotizacionesScreen(
                   perfil: perfil,
                   onVerFolios: () => setState(() => _tab = 1),
+                  onVerCuenta: () => setState(() => _tab = 2),
                 ),
-                FoliosScreen(perfil: perfil),
+                FoliosScreen(
+                  perfil: perfil,
+                  onPedir: () => setState(() => _tab = 0),
+                ),
                 CuentaScreen(perfil: perfil),
                 if (admin) PanelScreen(perfil: perfil),
               ];

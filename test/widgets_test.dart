@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ifix_cotizador/data/catalogo.dart';
 import 'package:ifix_cotizador/models/modelos.dart';
+import 'package:ifix_cotizador/screens/cotizaciones_screen.dart';
 import 'package:ifix_cotizador/screens/cuenta_screen.dart';
 import 'package:ifix_cotizador/screens/formulario_screen.dart';
 import 'package:ifix_cotizador/widgets/barra_pestanas.dart';
@@ -107,20 +108,45 @@ void main() {
       expect(find.text('Paso 1 de 3'), findsOneWidget);
     });
 
-    testWidgets('con datos de ejemplo avanza al siguiente paso', (t) async {
+    testWidgets('el botón de ejemplo llena solo el paso visible', (t) async {
       await t.pumpWidget(asistente('diagnostico'));
-      // Funciona con el ícono directo o con el menú de opciones.
-      if (find.byTooltip('Más opciones').evaluate().isNotEmpty) {
-        await t.tap(find.byTooltip('Más opciones'));
+      final ejemplo =
+          find.byTooltip('Llenar este paso con datos de ejemplo');
+      final falla =
+          find.byWidgetPredicate((w) => w is TextField && w.maxLines == 4);
+      String textoFalla() => t.widget<TextField>(falla).controller!.text;
+      Future<void> tocar(Finder f) async {
+        await t.tap(f);
         await t.pumpAndSettle();
-        await t.tap(find.text('Llenar con datos de ejemplo'));
-      } else {
-        await t.tap(find.byTooltip('Llenar con datos de ejemplo'));
       }
-      await t.pumpAndSettle();
-      await t.tap(find.text('Continuar'));
-      await t.pumpAndSettle();
+
+      await tocar(ejemplo);
+      await tocar(find.text('Continuar'));
+
+      // Paso 2: sigue vacío y no avanza hasta llenarlo.
+      expect(textoFalla(), isEmpty);
+      await tocar(find.text('Continuar'));
       expect(find.text('Paso 2 de 5'), findsOneWidget);
+      await tocar(ejemplo);
+      expect(textoFalla(), modalidadPorId('tomografia').defaultFalla);
+      await tocar(find.text('Continuar'));
+
+      // Paso 3: una foto por toque.
+      expect(find.text('Paso 3 de 5'), findsOneWidget);
+      expect(find.byType(FotoDataUrl), findsNothing);
+      await tocar(ejemplo);
+      expect(find.byType(FotoDataUrl), findsOneWidget);
+      await tocar(find.text('Continuar'));
+
+      // Paso 4: conserva los datos de la cuenta hasta tocar el botón.
+      expect(find.text('Hospital test'), findsOneWidget);
+      await tocar(ejemplo);
+      expect(find.text('Hospital de Ejemplo'), findsOneWidget);
+      await tocar(find.text('Sí, ahí está'));
+
+      // Resumen: no hay nada que llenar.
+      expect(find.text('¿Todo bien?'), findsOneWidget);
+      expect(ejemplo, findsNothing);
     });
   });
 
@@ -142,10 +168,27 @@ void main() {
       casos.forEach((nombre, saludo) => expect(saludoPara(nombre), saludo));
     });
 
-    test('el hospital va antes de la pregunta solo si existe', () {
-      expect(preguntaInicio('Hospital Central'),
-          'Hospital Central · ¿Qué necesitas cotizar hoy?');
-      expect(preguntaInicio(' '), '¿Qué necesitas cotizar hoy?');
+    testWidgets('el chip del hospital mide máximo 40 % y se puede tocar',
+        (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 740);
+      addTearDown(t.view.reset);
+      var toques = 0;
+      await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const LogoIfix(size: 34), actions: [
+            ChipHospital(
+              hospital: 'Hospital General Dr. José G. Parres de Cuernavaca',
+              onTap: () => toques++,
+            ),
+          ]),
+        ),
+      ));
+      expect(t.takeException(), isNull);
+      expect(t.getSize(find.byType(ChipHospital)).width,
+          lessThanOrEqualTo(360 * 0.4));
+      await t.tap(find.byType(ChipHospital));
+      expect(toques, 1);
     });
   });
 
