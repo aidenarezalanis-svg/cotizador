@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../theme.dart';
-import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 import 'formulario_screen.dart';
 
 /// Paso 1 de Diagnóstico: elegir la modalidad del equipo.
@@ -25,13 +26,35 @@ class ModalidadScreen extends StatefulWidget {
 class _ModalidadScreenState extends State<ModalidadScreen> {
   Modalidad _elegida = modalidades[1];
 
+  SliverGridDelegate _cuadricula(BuildContext context) {
+    if (esCelular(context)) {
+      return const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.1,
+      );
+    }
+    return cuadriculaFija(
+      context,
+      columnas: esEscritorio(context) ? 3 : 2,
+      alto: 150,
+      fijo: 60,
+      texto: 90,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.seccion.title} · Modalidad')),
+      appBar: EncabezadoResponsivo(
+        ancho: Anchos.formulario,
+        title: Text('${widget.seccion.title} · Modalidad'),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Contenedor(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: ContenidoResponsivo(
+          ancho: Anchos.formulario,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -48,13 +71,10 @@ class _ModalidadScreenState extends State<ModalidadScreen> {
                 style: const TextStyle(color: IfixColors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
-              GridView.count(
-                crossAxisCount: 2,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.1,
+                gridDelegate: _cuadricula(context),
                 children: [
                   for (final m in modalidades)
                     _TarjetaModalidad(
@@ -71,19 +91,17 @@ class _ModalidadScreenState extends State<ModalidadScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => FormularioScreen(
-                modalidad: _elegida,
-                perfil: widget.perfil,
-                seccion: widget.seccion,
-              ),
-            )),
-            child: Text('Continuar con ${_elegida.label}'),
-          ),
+      bottomNavigationBar: BarraAcciones(
+        ancho: Anchos.formulario,
+        child: FilledButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => FormularioScreen(
+              modalidad: _elegida,
+              perfil: widget.perfil,
+              seccion: widget.seccion,
+            ),
+          )),
+          child: Text('Continuar con ${_elegida.label}'),
         ),
       ),
     );
@@ -138,7 +156,7 @@ class _TarjetaModalidad extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   automatico
-                      ? 'Desde ${formatoMoneda(precio)}'
+                      ? 'Desde ${formatoPrecio(precio)}'
                       : 'Cotiza un asesor',
                   style: const TextStyle(
                       fontSize: 12, fontWeight: FontWeight.w600),

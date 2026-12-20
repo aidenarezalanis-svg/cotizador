@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
 import '../data/contacto.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../services/correo_service.dart';
 import '../services/firebase_service.dart';
 import '../services/pdf_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
+import '../widgets/dos_columnas.dart';
 import 'ingreso_screen.dart';
 
 /// Detalle de la cotización: desglose y la decisión de seguir o cancelar.
@@ -36,8 +39,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   Future<void> _enviarCorreo(Cotizacion c) async {
     setState(() => _correo = 'enviando');
-    final error =
-        await enviarCotizacionPorCorreo(c, nombreCliente: widget.perfil.nombrePara(c));
+    final error = await enviarCotizacionPorCorreo(c,
+        nombreCliente: widget.perfil.nombrePara(c));
     if (!mounted) return;
     setState(() => _correo = error ?? 'enviado');
     mostrarMensaje(
@@ -51,7 +54,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
 
   Future<void> _pdf(Cotizacion c) async {
     try {
-      await compartirPdfCotizacion(c, nombreCliente: widget.perfil.nombrePara(c));
+      await compartirPdfCotizacion(c,
+          nombreCliente: widget.perfil.nombrePara(c));
     } catch (e) {
       if (mounted) {
         mostrarMensaje(context, mensajeAmigable(e, 'No pudimos generar el PDF'),
@@ -123,229 +127,259 @@ class _DetalleScreenState extends State<DetalleScreen> {
       stream: _stream,
       builder: (context, snap) {
         final c = snap.data;
+        final encabezado = EncabezadoResponsivo(
+            ancho: Anchos.detalle(context), title: const Text('Cotización'));
         if (snap.hasError) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Cotización')),
+            appBar: encabezado,
             body: Center(child: Text('Error: ${snap.error}')),
           );
         }
         if (c == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Cotización')),
+            appBar: encabezado,
             body: const Center(child: CircularProgressIndicator()),
           );
         }
-        final puedeSeguir =
-            c.status == Estatus.generada || c.status == Estatus.aceptada;
-        final puedeCancelar = puedeSeguir || c.status == Estatus.pendienteAsesor;
-
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Cotización'),
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Contenedor(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LineaEstado(c: c),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Folio',
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          color: IfixColors.onSurfaceVariant)),
-                                  SelectableText(
-                                    c.folio,
-                                    style: const TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            EstadoChip(c.status),
-                          ]),
-                          const SizedBox(height: 4),
-                          Text('Emitida el ${formatoFecha(c.creada)}',
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  color: IfixColors.onSurfaceVariant)),
-                          const Divider(height: 24),
-                          FilaDato('Servicio', '${c.servicioLabel} ${c.modalityLabel}'),
-                          FilaDato('Equipo', c.equipmentName),
-                          FilaDato('Marca / modelo', '${c.brand} ${c.model}'),
-                          FilaDato('Hospital', c.hospitalName),
-                          FilaDato('Ubicación', c.city),
-                          if (!c.esPreventivo) ...[
-                          const SizedBox(height: 8),
-                          const Text('Problema reportado',
-                              style: TextStyle(
-                                  color: IfixColors.onSurfaceVariant)),
-                          const SizedBox(height: 2),
-                          Text(c.problemDescription),
-                          if (c.photoUrls.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Wrap(spacing: 8, runSpacing: 8, children: [
-                              for (final f in c.photoUrls)
-                                FotoDataUrl(f, size: 72),
-                            ]),
-                          ],
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: c.esManual
-                          ? Text(c.status == Estatus.cancelada
-                              ? 'Se canceló antes de tener precio.'
-                              : 'Un asesor revisará tu solicitud y te enviará el costo.')
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const TituloSeccion('Desglose'),
-                                FilaDato(c.diagnosticConcept,
-                                    formatoMoneda(c.diagnosticPrice)),
-                                FilaDato(
-                                    c.travelLabel, formatoMoneda(c.travelPrice)),
-                                FilaDato('Subtotal', formatoMoneda(c.subtotal)),
-                                FilaDato('IVA (16 %)', formatoMoneda(c.iva)),
-                                const Divider(),
-                                FilaDato('Total', formatoMoneda(c.total),
-                                    fuerte: true),
-                                const SizedBox(height: 8),
-                                if (c.notaAsesor != null) ...[
-                                  Text('Nota de iFix: ${c.notaAsesor}'),
-                                  const SizedBox(height: 4),
-                                ],
-                                if (c.elaboradoPor != null) ...[
-                                  Text(
-                                    'Elaborada por ${c.elaboradoPor!.split(' (').first}, asesor iFix',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        color: IfixColors.onSurfaceVariant),
-                                  ),
-                                  const SizedBox(height: 4),
-                                ],
-                                Text(
-                                  'Vigencia: $vigenciaDias días · $condicionesPago'
-                                  '${catalogoPreciosDemo ? ' · Precios de demostración' : ''}',
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      color: IfixColors.onSurfaceVariant),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
-                  if (!c.esManual && c.status != Estatus.cancelada) ...[
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _pdf(c),
-                          icon: const Icon(Icons.picture_as_pdf_outlined),
-                          label: const Text('Descargar PDF'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _correo == 'enviando'
-                              ? null
-                              : () {
-                                  if (!correoConfigurado) {
-                                    mostrarMensaje(context,
-                                        'El envío por correo aún no está disponible.',
-                                        error: true);
-                                    return;
-                                  }
-                                  _enviarCorreo(c);
-                                },
-                          icon: const Icon(Icons.forward_to_inbox),
-                          label: Text(_correo == 'enviando'
-                              ? 'Enviando...'
-                              : 'Reenviar correo'),
-                        ),
-                      ),
-                    ]),
-                  ],
-                  if (c.status == Estatus.confirmada) ...[
-                    const SizedBox(height: 12),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const TituloSeccion('Datos de ingreso'),
-                            if (Contacto.deCotizacion(c)
-                                case Contacto(:final nombre, :final telefonos)) ...[
-                              FilaDato('Contacto', nombre.isEmpty ? '—' : nombre),
-                              for (final t in telefonos) FilaDato('Teléfono', t),
-                            ],
-                            FilaDato('Ubicación', c.ingresoAddress ?? '—'),
-                            FilaDato('Lugar de atención', c.ingresoArea ?? '—'),
-                            const SizedBox(height: 4),
-                            const Text('Instrucciones',
-                                style: TextStyle(
-                                    color: IfixColors.onSurfaceVariant)),
-                            Text(c.ingresoInstructions ?? '—'),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                ],
-              ),
-            ),
-          ),
-          bottomNavigationBar: (puedeSeguir || puedeCancelar)
-              ? SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (puedeSeguir)
-                          FilledButton(
-                            onPressed: _ocupado ? null : () => _seguir(c),
-                            child: Text(c.status == Estatus.aceptada
-                                ? 'Completar datos de ingreso'
-                                : 'Aceptar y continuar'),
-                          ),
-                        if (puedeCancelar) ...[
-                          const SizedBox(height: 4),
-                          TextButton(
-                            onPressed: _ocupado ? null : () => _cancelar(c),
-                            child: const Text('Cancelar cotización'),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                )
-              : null,
+          appBar: encabezado,
+          body: esEscritorio(context) ? _dosColumnas(c) : _unaColumna(c),
+          bottomNavigationBar: _barra(c),
         );
       },
     );
   }
+
+  Widget _unaColumna(Cotizacion c) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: ContenidoResponsivo(
+          ancho: Anchos.formulario,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LineaEstado(c: c),
+              const SizedBox(height: 16),
+              _datos(c),
+              const SizedBox(height: 12),
+              _desglose(c),
+              if (_tieneDocumento(c)) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: _botonPdf(c)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _botonCorreo(c)),
+                ]),
+              ],
+              if (c.status == Estatus.confirmada) ...[
+                const SizedBox(height: 12),
+                _datosIngreso(c),
+              ],
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      );
+
+  Widget _dosColumnas(Cotizacion c) => DosColumnas(
+        izquierda: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LineaEstado(c: c),
+            const SizedBox(height: 16),
+            _datos(c),
+            if (c.status == Estatus.confirmada) ...[
+              const SizedBox(height: 12),
+              _datosIngreso(c),
+            ],
+          ],
+        ),
+        derecha: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _desglose(c),
+            if (_tieneDocumento(c)) ...[
+              const SizedBox(height: 12),
+              _botonPdf(c),
+              const SizedBox(height: 8),
+              _botonCorreo(c),
+            ],
+          ],
+        ),
+      );
+
+  bool _tieneDocumento(Cotizacion c) =>
+      !c.esManual && c.status != Estatus.cancelada;
+
+  /// Seguir o cancelar; null si ya no hay nada que decidir.
+  Widget? _barra(Cotizacion c) {
+    final puedeSeguir =
+        c.status == Estatus.generada || c.status == Estatus.aceptada;
+    final puedeCancelar = puedeSeguir || c.status == Estatus.pendienteAsesor;
+    if (!puedeCancelar) return null;
+    return BarraAcciones(
+      ancho: Anchos.detalle(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (puedeSeguir)
+            FilledButton(
+              onPressed: _ocupado ? null : () => _seguir(c),
+              child: Text(c.status == Estatus.aceptada
+                  ? 'Completar datos de ingreso'
+                  : 'Aceptar y continuar'),
+            ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _ocupado ? null : () => _cancelar(c),
+            child: const Text('Cancelar cotización'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _datos(Cotizacion c) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Folio',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: IfixColors.onSurfaceVariant)),
+                      SelectableText(
+                        c.folio,
+                        style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+                EstadoChip(c.status),
+              ]),
+              const SizedBox(height: 4),
+              Text('Emitida el ${formatoFecha(c.creada)}',
+                  style: const TextStyle(
+                      fontSize: 12, color: IfixColors.onSurfaceVariant)),
+              const Divider(height: 24),
+              FilaDato('Servicio', '${c.servicioLabel} ${c.modalityLabel}'),
+              FilaDato('Equipo', c.equipmentName),
+              FilaDato('Marca / modelo', '${c.brand} ${c.model}'),
+              FilaDato('Hospital', c.hospitalName),
+              FilaDato('Ubicación', c.city),
+              if (!c.esPreventivo) ...[
+                const SizedBox(height: 8),
+                const Text('Problema reportado',
+                    style: TextStyle(color: IfixColors.onSurfaceVariant)),
+                const SizedBox(height: 2),
+                Text(c.problemDescription),
+                if (c.photoUrls.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final f in c.photoUrls) FotoDataUrl(f, size: 72),
+                  ]),
+                ],
+              ],
+            ],
+          ),
+        ),
+      );
+
+  Widget _desglose(Cotizacion c) {
+    String precio(double v) => formatoPrecio(v, decimales: true);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: c.esManual
+            ? Text(c.status == Estatus.cancelada
+                ? 'Se canceló antes de tener precio.'
+                : 'Un asesor revisará tu solicitud y te enviará el costo.')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const TituloSeccion('Desglose'),
+                  FilaDato(c.diagnosticConcept, precio(c.diagnosticPrice)),
+                  FilaDato(c.travelLabel, precio(c.travelPrice)),
+                  FilaDato('Subtotal', precio(c.subtotal)),
+                  FilaDato('IVA (16 %)', precio(c.iva)),
+                  const Divider(),
+                  FilaDato('Total', precio(c.total), fuerte: true),
+                  const SizedBox(height: 8),
+                  if (c.notaAsesor != null) ...[
+                    Text('Nota de iFix: ${c.notaAsesor}'),
+                    const SizedBox(height: 4),
+                  ],
+                  if (c.elaboradoPor != null) ...[
+                    Text(
+                      'Elaborada por ${c.elaboradoPor!.split(' (').first}, asesor iFix',
+                      style: const TextStyle(
+                          fontSize: 12, color: IfixColors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    'Vigencia: $vigenciaDias días · $condicionesPago'
+                    '${catalogoPreciosDemo ? ' · Precios de demostración' : ''}',
+                    style: const TextStyle(
+                        fontSize: 12, color: IfixColors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _botonPdf(Cotizacion c) => OutlinedButton.icon(
+        onPressed: () => _pdf(c),
+        icon: const Icon(Icons.picture_as_pdf_outlined),
+        label: const Text('Descargar PDF'),
+      );
+
+  Widget _botonCorreo(Cotizacion c) => OutlinedButton.icon(
+        onPressed: _correo == 'enviando'
+            ? null
+            : () {
+                if (!correoConfigurado) {
+                  mostrarMensaje(
+                      context, 'El envío por correo aún no está disponible.',
+                      error: true);
+                  return;
+                }
+                _enviarCorreo(c);
+              },
+        icon: const Icon(Icons.forward_to_inbox),
+        label: Text(_correo == 'enviando' ? 'Enviando...' : 'Reenviar correo'),
+      );
+
+  Widget _datosIngreso(Cotizacion c) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const TituloSeccion('Datos de ingreso'),
+              if (Contacto.deCotizacion(c)
+                  case Contacto(:final nombre, :final telefonos)) ...[
+                FilaDato('Contacto', nombre.isEmpty ? '—' : nombre),
+                for (final t in telefonos) FilaDato('Teléfono', t),
+              ],
+              FilaDato('Ubicación', c.ingresoAddress ?? '—'),
+              FilaDato('Lugar de atención', c.ingresoArea ?? '—'),
+              const SizedBox(height: 4),
+              const Text('Instrucciones',
+                  style: TextStyle(color: IfixColors.onSurfaceVariant)),
+              Text(c.ingresoInstructions ?? '—'),
+            ],
+          ),
+        ),
+      );
 }

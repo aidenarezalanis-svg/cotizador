@@ -5,6 +5,7 @@ import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/campo_correo.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 
 /// Datos de la cuenta y del hospital (lectura o edición); cerrar sesión.
 class CuentaScreen extends StatefulWidget {
@@ -65,14 +66,15 @@ class _CuentaScreenState extends State<CuentaScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Cuenta')),
+        appBar: const EncabezadoResponsivo(
+            ancho: Anchos.formulario, title: Text('Cuenta')),
         body: Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Contenedor(
-                  anchoMaximo: Contenedor.lista,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: ContenidoResponsivo(
+                  ancho: Anchos.formulario,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -107,16 +109,13 @@ class _CuentaScreenState extends State<CuentaScreen> {
             ),
             // Fuera del scroll para que siempre quede a la vista.
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Contenedor(
-                anchoMaximo: Contenedor.lista,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => FirebaseService.instance.auth.signOut(),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Cerrar sesión'),
-                  ),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: ContenidoResponsivo(
+                ancho: Anchos.formulario,
+                child: OutlinedButton.icon(
+                  onPressed: () => FirebaseService.instance.auth.signOut(),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Cerrar sesión'),
                 ),
               ),
             ),

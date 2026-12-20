@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../services/correo_service.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 import 'detalle_screen.dart';
 
 /// Confirmación después de enviar la solicitud: le da certeza al usuario
@@ -167,8 +169,10 @@ class _ExitoScreenState extends State<ExitoScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Contenedor(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: ContenidoResponsivo(
+              ancho: Anchos.formulario,
+              margenCelular: 24,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -237,7 +241,7 @@ class _ExitoScreenState extends State<ExitoScreen> {
                               ),
                               if (auto) ...[
                                 const Divider(height: 24),
-                                FilaDato('Total', formatoMoneda(c.total),
+                                FilaDato('Total', formatoPrecio(c.total),
                                     fuerte: true),
                               ],
                             ]),

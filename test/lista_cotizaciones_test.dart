@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ifix_cotizador/data/precio.dart';
 import 'package:ifix_cotizador/models/modelos.dart';
 import 'package:ifix_cotizador/widgets/lista_cotizaciones.dart';
 
@@ -141,9 +142,13 @@ void main() {
           '18 dic');
     });
 
-    test('precio sin centavos, salvo que los haya', () {
-      expect(precioCorto(18676), r'$18,676');
-      expect(precioCorto(18676.5), r'$18,676.50');
+    test('precio sin decimales, y con decimales para el desglose', () {
+      expect(formatoPrecio(18676), r'$18,676 MXN');
+      expect(formatoPrecio(18676.5), r'$18,677 MXN');
+      expect(formatoPrecio(18676, decimales: true), r'$18,676.00 MXN');
+      expect(formatoPrecio(18676.5, decimales: true), r'$18,676.50 MXN');
+      expect(formatoPrecio(0), r'$0 MXN');
+      expect(formatoPrecio(1250000, decimales: true), r'$1,250,000.00 MXN');
     });
   });
 

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
@@ -7,6 +5,7 @@ import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 import '../widgets/lista_cotizaciones.dart';
 import 'detalle_screen.dart';
 import 'modalidad_screen.dart';
@@ -76,13 +75,9 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
     );
   }
 
-  static const double _anchoCelular = 600;
-  static const double _anchoTresColumnas = 900;
-  static const double _altoTarjeta = 170;
-
   /// Tarjetas casi cuadradas en celular; de altura fija en pantallas anchas.
-  SliverGridDelegate _cuadricula(double ancho) {
-    if (ancho < _anchoCelular) {
+  SliverGridDelegate _cuadricula(BuildContext context) {
+    if (esCelular(context)) {
       return const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 12,
@@ -90,39 +85,35 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
         childAspectRatio: 1.05,
       );
     }
-    // Con letra muy grande la tarjeta crece para que quepa el texto: 70 de
-    // ícono y márgenes, 60 de título y descripción.
-    final alto = 70 + MediaQuery.textScalerOf(context).scale(60);
-    return SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: ancho < _anchoTresColumnas ? 2 : 3,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      mainAxisExtent: math.max(_altoTarjeta, alto),
+    return cuadriculaFija(
+      context,
+      columnas: esEscritorio(context) ? 3 : 2,
+      alto: 170,
+      fijo: 70,
+      texto: 60,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ancho = MediaQuery.sizeOf(context).width;
     return Scaffold(
-      appBar: AppBar(
+      appBar: EncabezadoResponsivo(
+        ancho: Anchos.tablero,
         titleSpacing: 16,
         title: const LogoIfix(size: 34),
+        margenAcciones: 16,
         actions: [
           if (widget.perfil.hospitalName.trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: ChipHospital(
-                hospital: widget.perfil.hospitalName.trim(),
-                onTap: widget.onVerCuenta,
-              ),
+            ChipHospital(
+              hospital: widget.perfil.hospitalName.trim(),
+              onTap: widget.onVerCuenta,
             ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Contenedor(
-          anchoMaximo: ancho < _anchoCelular ? 560 : Contenedor.tablero,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: ContenidoResponsivo(
+          ancho: Anchos.tablero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -140,7 +131,7 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
               GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: _cuadricula(ancho),
+                gridDelegate: _cuadricula(context),
                 children: [
                   for (final s in secciones)
                     _TarjetaSeccion(s: s, onTap: () => _abrirSeccion(s)),

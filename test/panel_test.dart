@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ifix_cotizador/data/contacto.dart';
 import 'package:ifix_cotizador/data/panel.dart';
+import 'package:ifix_cotizador/data/precio.dart';
 import 'package:ifix_cotizador/models/modelos.dart';
 import 'package:ifix_cotizador/screens/home_shell.dart';
 import 'package:ifix_cotizador/screens/modalidad_screen.dart';
@@ -175,7 +176,7 @@ void main() {
       ], ahora: ahora);
       expect(r.confirmadasMes, 2);
       expect(r.montoMes, closeTo(1500.4, 0.001));
-      expect(precioEntero(r.montoMes), r'$1,500 MXN');
+      expect(formatoPrecio(r.montoMes), r'$1,500 MXN');
       expect(r.esperando, 1);
       expect(r.masAntigua, isNull);
     });
@@ -277,8 +278,8 @@ void main() {
       final texto = t.getRect(find.text('Panel de administración'));
       expect(find.text('Panel iFix'), findsNothing);
       expect(logo.height, 34);
-      expect(logo.left, 16);
-      expect(texto.left, 16);
+      expect(logo.left, 24);
+      expect(texto.left, 24);
       expect(texto.top, greaterThanOrEqualTo(logo.bottom));
 
       // El avatar lleva la inicial y guarda el menú.

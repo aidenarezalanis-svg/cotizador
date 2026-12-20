@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 
 import '../data/catalogo.dart';
 import '../data/contacto.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../widgets/comunes.dart';
 import 'firebase_service.dart';
@@ -39,6 +40,8 @@ Future<Uint8List> generarPdfCotizacion(
     final bytes = FirebaseService.desdeDataUrl(url);
     if (bytes != null) fotos.add(pw.MemoryImage(bytes));
   }
+
+  String precio(double v) => formatoPrecio(v, decimales: true);
 
   pw.Widget etiqueta(String t) => pw.Text(
         t,
@@ -253,17 +256,17 @@ Future<Uint8List> generarPdfCotizacion(
           children: [
             fila('Concepto', 'Cant.', 'P. unitario', 'Importe',
                 encabezado: true),
-            fila(c.diagnosticConcept, '1', formatoMoneda(c.diagnosticPrice),
-                formatoMoneda(c.diagnosticPrice)),
-            fila(c.travelLabel, '1', formatoMoneda(c.travelPrice),
-                formatoMoneda(c.travelPrice)),
+            fila(c.diagnosticConcept, '1', precio(c.diagnosticPrice),
+                precio(c.diagnosticPrice)),
+            fila(c.travelLabel, '1', precio(c.travelPrice),
+                precio(c.travelPrice)),
           ],
         ),
         pw.SizedBox(height: 8),
-        total('Subtotal', formatoMoneda(c.subtotal)),
-        total('IVA (16 %)', formatoMoneda(c.iva)),
+        total('Subtotal', precio(c.subtotal)),
+        total('IVA (16 %)', precio(c.iva)),
         pw.Divider(color: _linea),
-        total('Total', formatoMoneda(c.total), fuerte: true),
+        total('Total', precio(c.total), fuerte: true),
         if (c.notaAsesor != null) ...[
           pw.SizedBox(height: 10),
           etiqueta('NOTA DEL ASESOR'),

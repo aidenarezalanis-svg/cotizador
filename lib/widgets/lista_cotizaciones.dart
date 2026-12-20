@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../data/contacto.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../theme.dart';
 import 'comunes.dart';
+import 'contenido_responsivo.dart';
 
 /// Grupos de "Mis cotizaciones", en el orden en que se muestran.
 enum GrupoCotizacion {
@@ -81,20 +82,6 @@ String fechaRelativa(DateTime d, {DateTime? ahora}) {
       : completa;
 }
 
-/// "$18,676"; solo lleva centavos si los hay.
-String precioCorto(double v) => NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: r'$',
-      decimalDigits: (v * 100).round() % 100 == 0 ? 0 : 2,
-    ).format(v);
-
-/// "$18,676 MXN", siempre sin centavos.
-String precioEntero(double v) => '${NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: r'$',
-      decimalDigits: 0,
-    ).format(v)} MXN';
-
 /// Contenido de "Mis cotizaciones": grupos, buscador y estado vacío.
 class ListaCotizaciones extends StatefulWidget {
   const ListaCotizaciones({
@@ -134,9 +121,9 @@ class _ListaCotizacionesState extends State<ListaCotizaciones> {
         agruparCotizaciones(todas.where((c) => _coincide(c, q)).toList());
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Contenedor(
-        anchoMaximo: Contenedor.lista,
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: ContenidoResponsivo(
+        ancho: Anchos.lista,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -285,19 +272,55 @@ class TarjetaCotizacion extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: paraAdmin ? _admin() : _cliente(),
+              children: paraAdmin
+                  ? _admin()
+                  : esEscritorio(context)
+                      ? _clienteAncha()
+                      : _cliente(),
             ),
           ),
         ),
       );
 
-  List<Widget> _cliente() => [
+  List<Widget> _tituloYEquipo() => [
         Text(
           tituloNatural(c),
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(_unir([c.brand, c.model]), style: const TextStyle(fontSize: 15)),
+      ];
+
+  /// En escritorio, el precio y la fecha van a la derecha del título.
+  List<Widget> _clienteAncha() => [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: _tituloYEquipo(),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _precio(),
+                const SizedBox(height: 4),
+                Text(fechaRelativa(c.creada), style: _secundario),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        EstadoEnFrase(c.status),
+        const SizedBox(height: 10),
+        Text('Folio ${c.folio}', style: _secundario),
+      ];
+
+  List<Widget> _cliente() => [
+        ..._tituloYEquipo(),
         const SizedBox(height: 14),
         Row(children: [
           Expanded(child: _precio()),
@@ -346,7 +369,7 @@ class TarjetaCotizacion extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  c.esManual ? 'Sin precio' : precioEntero(c.total),
+                  c.esManual ? 'Sin precio' : formatoPrecio(c.total),
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.w700),
                 ),
@@ -367,12 +390,14 @@ class TarjetaCotizacion extends StatelessWidget {
     }
     // Cancelada antes de tener precio: no hay nada que mostrar.
     if (c.total <= 0) return const SizedBox.shrink();
+    // La moneda va más chica que la cantidad.
+    final [cantidad, moneda] = formatoPrecio(c.total).split(' ');
     return Text.rich(TextSpan(
-      text: precioCorto(c.total),
+      text: cantidad,
       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
       children: [
         TextSpan(
-          text: ' MXN',
+          text: ' $moneda',
           style: _secundario.copyWith(fontWeight: FontWeight.w400),
         ),
       ],

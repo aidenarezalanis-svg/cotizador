@@ -5,6 +5,7 @@ import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 
 /// Paso final: datos para que el ingeniero pueda entrar al hospital.
 /// Devuelve `true` al confirmar.
@@ -111,12 +112,14 @@ class _IngresoScreenState extends State<IngresoScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Datos de ingreso')),
+        appBar: const EncabezadoResponsivo(
+            ancho: Anchos.formulario, title: Text('Datos de ingreso')),
         body: Form(
           key: _form,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Contenedor(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: ContenidoResponsivo(
+              ancho: Anchos.formulario,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -179,19 +182,17 @@ class _IngresoScreenState extends State<IngresoScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: FilledButton(
-              onPressed: _enviando ? null : _confirmar,
-              child: _enviando
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Confirmar servicio'),
-            ),
+        bottomNavigationBar: BarraAcciones(
+          ancho: Anchos.formulario,
+          child: FilledButton(
+            onPressed: _enviando ? null : _confirmar,
+            child: _enviando
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Confirmar servicio'),
           ),
         ),
       );

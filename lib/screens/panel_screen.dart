@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
 import '../data/panel.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 import '../widgets/fila_desvanecida.dart';
 import '../widgets/lista_cotizaciones.dart';
 import 'panel_detalle_screen.dart';
@@ -186,9 +188,11 @@ class _PanelScreenState extends State<PanelScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
+        appBar: EncabezadoResponsivo(
+          ancho: Anchos.tablero,
           titleSpacing: 16,
-          centerTitle: false,
+          margenAcciones: 8,
+          sangriaAcciones: 8,
           // Para que quepan el logo y el texto, también con letra grande.
           toolbarHeight: 72,
           title: const Column(
@@ -213,7 +217,6 @@ class _PanelScreenState extends State<PanelScreen> {
               onVistaCliente: widget.onVistaCliente,
               onVerCuenta: widget.onVerCuenta,
             ),
-            const SizedBox(width: 8),
           ],
         ),
         body: _cuerpo(),
@@ -264,10 +267,10 @@ class _PanelScreenState extends State<PanelScreen> {
     final filas = lista.isEmpty ? 1 : lista.length;
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      padding: const EdgeInsets.only(top: 20, bottom: 24),
       itemCount: 1 + filas + (avisarLimite ? 1 : 0),
-      itemBuilder: (_, i) => Contenedor(
-        anchoMaximo: Contenedor.tablero,
+      itemBuilder: (_, i) => ContenidoResponsivo(
+        ancho: Anchos.tablero,
         child: switch (i) {
           0 => _encabezado(todas, conteos, ahora),
           _ when i > filas => const Padding(
@@ -510,7 +513,7 @@ class _Opcion extends StatelessWidget {
       );
 }
 
-/// Las 4 tarjetas de arriba: 2x2 en celular, una fila en pantallas anchas.
+/// Las 4 tarjetas de arriba: una fila en escritorio; si no, 2x2.
 class _Tablero extends StatelessWidget {
   const _Tablero({
     required this.resumen,
@@ -520,8 +523,6 @@ class _Tablero extends StatelessWidget {
   final ResumenPanel resumen;
   final DateTime ahora;
   final void Function(FiltroPanel, {bool soloMes}) onFiltrar;
-
-  static const double _anchoUnaFila = 720;
 
   Widget _fila(List<Widget> tarjetas) => IntrinsicHeight(
         child: Row(
@@ -561,19 +562,16 @@ class _Tablero extends StatelessWidget {
       ),
       _Indicador(
         titulo: 'Monto confirmado del mes',
-        valor: precioEntero(resumen.montoMes),
+        valor: formatoPrecio(resumen.montoMes),
         onTap: () => onFiltrar(FiltroPanel.confirmadas, soloMes: true),
       ),
     ];
-    return LayoutBuilder(
-      builder: (_, medidas) => medidas.maxWidth >= _anchoUnaFila
-          ? _fila(tarjetas)
-          : Column(children: [
-              _fila(tarjetas.sublist(0, 2)),
-              const SizedBox(height: 12),
-              _fila(tarjetas.sublist(2)),
-            ]),
-    );
+    if (esEscritorio(context)) return _fila(tarjetas);
+    return Column(children: [
+      _fila(tarjetas.sublist(0, 2)),
+      const SizedBox(height: 12),
+      _fila(tarjetas.sublist(2)),
+    ]);
   }
 }
 

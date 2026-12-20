@@ -1,16 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
-
-final NumberFormat _mxn =
-    NumberFormat.currency(locale: 'es_MX', symbol: r'$', decimalDigits: 2);
-
-String formatoMoneda(double v) => '${_mxn.format(v)} MXN';
 
 const _meses = [
   'ene', 'feb', 'mar', 'abr', 'may', 'jun',
@@ -86,30 +80,6 @@ String mensajeAmigable(Object error, String queIntentabamos) {
     ayuda = 'Inténtalo de nuevo en un momento. Si sigue pasando, escríbenos.';
   }
   return '$queIntentabamos. $ayuda';
-}
-
-/// Ancho máximo para que en web/tablet se vea como app móvil.
-class Contenedor extends StatelessWidget {
-  const Contenedor({super.key, required this.child, this.anchoMaximo = 560});
-
-  /// Para listas y datos en pantallas anchas.
-  static const double lista = 900;
-
-  /// Para cuadrículas y el Panel en pantallas anchas.
-  static const double tablero = 1100;
-
-  final Widget child;
-  final double anchoMaximo;
-
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topCenter,
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: anchoMaximo),
-          child: child,
-        ),
-      );
 }
 
 class EstadoChip extends StatelessWidget {
@@ -431,13 +401,19 @@ class LogoIfix extends StatelessWidget {
       );
 }
 
-/// Línea de estado de una cotización: Solicitud → Cotización → Aceptada → Ingreso.
-/// Le dice al cliente en qué paso va y qué sigue.
+/// Línea de estado de una cotización: Solicitud → Cotización → Tu respuesta →
+/// Ingreso. Le dice al cliente en qué paso va y qué sigue.
 class LineaEstado extends StatelessWidget {
   const LineaEstado({super.key, required this.c});
   final Cotizacion c;
 
-  static const _pasos = ['Solicitud', 'Cotización', 'Aceptada', 'Ingreso'];
+  /// "Aceptada" solo cuando el cliente ya aceptó.
+  List<String> get _pasos => [
+        'Solicitud',
+        'Cotización',
+        _completados >= 3 ? 'Aceptada' : 'Tu respuesta',
+        'Ingreso',
+      ];
 
   /// Pasos ya completados (0 a 4).
   int get _completados => switch (c.status) {

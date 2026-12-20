@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
+import '../widgets/contenido_responsivo.dart';
 import '../widgets/lista_cotizaciones.dart';
 import 'detalle_screen.dart';
 
@@ -23,7 +24,8 @@ class _FoliosScreenState extends State<FoliosScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Mis cotizaciones')),
+        appBar: const EncabezadoResponsivo(
+            ancho: Anchos.lista, title: Text('Mis cotizaciones')),
         body: StreamBuilder<List<Cotizacion>>(
           stream: _stream,
           builder: (context, snap) {

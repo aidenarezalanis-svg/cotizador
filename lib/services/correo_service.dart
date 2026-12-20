@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../data/catalogo.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../widgets/comunes.dart';
 
@@ -43,6 +44,8 @@ Future<String?> enviarCotizacionPorCorreo(
     return _errorCorreoSinConfigurar;
   }
 
+  String precio(double v) => formatoPrecio(v, decimales: true);
+
   final manual = c.esManual;
   final params = <String, String>{
     'to_email': c.notificationEmail,
@@ -56,12 +59,12 @@ Future<String?> enviarCotizacionPorCorreo(
     'ciudad': c.city,
     'problema': c.esPreventivo ? 'No aplica (preventivo)' : c.problemDescription,
     'concepto': c.diagnosticConcept,
-    'precio': manual ? 'Por cotizar' : formatoMoneda(c.diagnosticPrice),
+    'precio': manual ? 'Por cotizar' : precio(c.diagnosticPrice),
     'viaticos_label': c.travelLabel,
-    'viaticos': manual ? 'Por cotizar' : formatoMoneda(c.travelPrice),
-    'subtotal': manual ? 'Por cotizar' : formatoMoneda(c.subtotal),
-    'iva': manual ? 'Por cotizar' : formatoMoneda(c.iva),
-    'total': manual ? 'Un asesor te enviará el costo' : formatoMoneda(c.total),
+    'viaticos': manual ? 'Por cotizar' : precio(c.travelPrice),
+    'subtotal': manual ? 'Por cotizar' : precio(c.subtotal),
+    'iva': manual ? 'Por cotizar' : precio(c.iva),
+    'total': manual ? 'Un asesor te enviará el costo' : precio(c.total),
     'vigencia': '$vigenciaDias días',
     'condiciones': condicionesPago,
   };

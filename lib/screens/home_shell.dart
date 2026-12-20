@@ -7,6 +7,7 @@ import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/barra_pestanas.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 import 'cotizaciones_screen.dart';
 import 'cuenta_screen.dart';
 import 'folios_screen.dart';
@@ -241,21 +242,26 @@ class _VistaDeClienteState extends State<_VistaDeCliente> {
         color: IfixColors.secondaryContainer,
         child: SafeArea(
           bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 4),
-            child: Row(children: [
-              const Expanded(
-                child: Text(
-                  'Estás en vista de cliente',
-                  style: TextStyle(fontSize: 14, color: IfixColors.onSuccess),
-                ),
-              ),
-              TextButton(
-                onPressed: widget.onVolver,
-                child: const Text('Volver al panel'),
-              ),
-            ]),
-          ),
+          child: esCelular(context)
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 16, right: 4),
+                  child: _textoFranja(),
+                )
+              : ContenidoResponsivo(
+                  ancho: Anchos.tablero, child: _textoFranja()),
         ),
       );
+
+  Widget _textoFranja() => Row(children: [
+        const Expanded(
+          child: Text(
+            'Estás en vista de cliente',
+            style: TextStyle(fontSize: 14, color: IfixColors.onSuccess),
+          ),
+        ),
+        TextButton(
+          onPressed: widget.onVolver,
+          child: const Text('Volver al panel'),
+        ),
+      ]);
 }

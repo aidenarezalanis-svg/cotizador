@@ -5,12 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/catalogo.dart';
 import '../data/contacto.dart';
 import '../data/panel.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../services/correo_service.dart';
 import '../services/firebase_service.dart';
 import '../services/pdf_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
+import '../widgets/dos_columnas.dart';
 import '../widgets/lista_cotizaciones.dart';
 
 /// Panel iFix: detalle de una cotización y, si está en revisión,
@@ -54,6 +57,8 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
     }
     super.dispose();
   }
+
+  static String _monto(double v) => formatoPrecio(v, decimales: true);
 
   double _num(String t) =>
       double.tryParse(t.replaceAll(',', '').replaceAll(r'$', '').trim()) ?? 0;
@@ -347,11 +352,11 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
         if (c.esManual)
           const Text('Sin precio')
         else ...[
-          FilaDato(c.diagnosticConcept, formatoMoneda(c.diagnosticPrice)),
-          FilaDato(c.travelLabel, formatoMoneda(c.travelPrice)),
-          FilaDato('IVA (16 %)', formatoMoneda(c.iva)),
+          FilaDato(c.diagnosticConcept, _monto(c.diagnosticPrice)),
+          FilaDato(c.travelLabel, _monto(c.travelPrice)),
+          FilaDato('IVA (16 %)', _monto(c.iva)),
           const Divider(),
-          FilaDato('Total', formatoMoneda(c.total), fuerte: true),
+          FilaDato('Total', _monto(c.total), fuerte: true),
           const SizedBox(height: 8),
           Text(
             c.elaboradoPor == null
@@ -399,10 +404,10 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
         ),
       ),
       const SizedBox(height: 14),
-      FilaDato('Subtotal', formatoMoneda(t.subtotal)),
-      FilaDato('IVA (16 %)', formatoMoneda(t.iva)),
+      FilaDato('Subtotal', _monto(t.subtotal)),
+      FilaDato('IVA (16 %)', _monto(t.iva)),
       const Divider(),
-      FilaDato('Total', formatoMoneda(t.total), fuerte: true),
+      FilaDato('Total', _monto(t.total), fuerte: true),
     ]);
   }
 
@@ -413,8 +418,9 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Contenedor(
+            padding: const EdgeInsets.only(top: 16, bottom: 12),
+            child: ContenidoResponsivo(
+              ancho: Anchos.detalle(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -467,13 +473,54 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Total con viáticos e IVA: ${formatoMoneda(_totales.total)}',
+                    'Total con viáticos e IVA: ${_monto(_totales.total)}',
                     style: const TextStyle(fontSize: 14),
                   ),
                 ],
               ),
             ),
           ),
+        ),
+      );
+
+  PreferredSizeWidget _barraTitulo(String titulo) => EncabezadoResponsivo(
+      ancho: Anchos.detalle(context), title: Text(titulo));
+
+  Widget _unaColumna(Cotizacion c, {required bool pendiente}) =>
+      SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: ContenidoResponsivo(
+          ancho: Anchos.formulario,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _encabezado(c),
+              _acciones(c),
+              if (_tieneIngreso(c)) _datosIngreso(c),
+              _equipoYFalla(c),
+              _hospitalYContacto(c),
+              if (pendiente) _precioEditable(c) else _precioFijo(c),
+            ],
+          ),
+        ),
+      );
+
+  Widget _dosColumnas(Cotizacion c, {required bool pendiente}) => DosColumnas(
+        izquierda: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _encabezado(c),
+            if (_tieneIngreso(c)) _datosIngreso(c),
+            _equipoYFalla(c),
+            _hospitalYContacto(c),
+          ],
+        ),
+        derecha: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (pendiente) _precioEditable(c) else _precioFijo(c),
+            _acciones(c),
+          ],
         ),
       );
 
@@ -484,7 +531,7 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
           final c = snap.data;
           if (snap.hasError) {
             return Scaffold(
-              appBar: AppBar(title: const Text('Panel iFix')),
+              appBar: _barraTitulo('Panel iFix'),
               body: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -499,7 +546,7 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
           }
           if (c == null) {
             return Scaffold(
-              appBar: AppBar(title: const Text('Panel iFix')),
+              appBar: _barraTitulo('Panel iFix'),
               body: const Center(child: CircularProgressIndicator()),
             );
           }
@@ -507,30 +554,16 @@ class _PanelDetalleScreenState extends State<PanelDetalleScreen> {
           if (pendiente) _prellenar(c);
 
           return Scaffold(
-            appBar: AppBar(
-              title: Text(pendiente ? 'Cotizar solicitud' : 'Cotización'),
-            ),
+            appBar:
+                _barraTitulo(pendiente ? 'Cotizar solicitud' : 'Cotización'),
             // La barra va en el cuerpo para que el teclado no la tape.
             body: Form(
               key: _form,
               child: Column(children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Contenedor(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _encabezado(c),
-                          _acciones(c),
-                          if (_tieneIngreso(c)) _datosIngreso(c),
-                          _equipoYFalla(c),
-                          _hospitalYContacto(c),
-                          if (pendiente) _precioEditable(c) else _precioFijo(c),
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: esEscritorio(context)
+                      ? _dosColumnas(c, pendiente: pendiente)
+                      : _unaColumna(c, pendiente: pendiente),
                 ),
                 if (pendiente) _barraPrecio(c),
               ]),

@@ -3,10 +3,12 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:image_picker/image_picker.dart';
 
 import '../data/catalogo.dart';
+import '../data/precio.dart';
 import '../models/modelos.dart';
 import '../services/firebase_service.dart';
 import '../theme.dart';
 import '../widgets/comunes.dart';
+import '../widgets/contenido_responsivo.dart';
 import 'exito_screen.dart';
 
 /// Asistente de solicitud: una pregunta por pantalla, con chips y datos
@@ -253,8 +255,12 @@ class _FormularioScreenState extends State<FormularioScreen> {
   // ------------------------------------------------------------------ pasos
 
   Widget _pagina(Widget hijo) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Contenedor(child: hijo),
+        padding: const EdgeInsets.only(top: 8, bottom: 24),
+        child: ContenidoResponsivo(
+          ancho: Anchos.formulario,
+          margenCelular: 20,
+          child: hijo,
+        ),
       );
 
   int get _total => _pasos.length;
@@ -537,7 +543,7 @@ class _FormularioScreenState extends State<FormularioScreen> {
             padding: const EdgeInsets.all(14),
             child: widget.automatico
                 ? Column(children: [
-                    FilaDato('Total estimado', formatoMoneda(totales.total),
+                    FilaDato('Total estimado', formatoPrecio(totales.total),
                         fuerte: true),
                     const SizedBox(height: 4),
                     const Text(
@@ -577,7 +583,9 @@ class _FormularioScreenState extends State<FormularioScreen> {
         if (!didPop && !_enviando) _atras();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: EncabezadoResponsivo(
+          ancho: Anchos.formulario,
+          sangriaAcciones: ultimo ? 0 : 12,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: _enviando ? null : _atras,
@@ -605,43 +613,41 @@ class _FormularioScreenState extends State<FormularioScreen> {
           physics: const NeverScrollableScrollPhysics(),
           children: [for (final p in _pasos) _construirPaso(p)],
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Contenedor(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_pista != null) PistaAmable(_pista!),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _enviando ? null : _siguiente,
-                    child: _enviando
-                        ? const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white),
-                              ),
-                              SizedBox(width: 10),
-                              Text('Enviando...'),
-                            ],
-                          )
-                        : Text(ultimo
-                            ? (widget.automatico
-                                ? 'Ver mi cotización'
-                                : 'Enviar a un asesor')
-                            : _pasos[_i] == _Paso.ubicacion && !_editarUbicacion
-                                ? 'Sí, ahí está'
-                                : 'Continuar'),
-                  ),
-                ],
+        bottomNavigationBar: BarraAcciones(
+          ancho: Anchos.formulario,
+          margenCelular: 20,
+          arriba: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_pista != null) PistaAmable(_pista!),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _enviando ? null : _siguiente,
+                child: _enviando
+                    ? const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          ),
+                          SizedBox(width: 10),
+                          Text('Enviando...'),
+                        ],
+                      )
+                    : Text(ultimo
+                        ? (widget.automatico
+                            ? 'Ver mi cotización'
+                            : 'Enviar a un asesor')
+                        : _pasos[_i] == _Paso.ubicacion && !_editarUbicacion
+                            ? 'Sí, ahí está'
+                            : 'Continuar'),
               ),
-            ),
+            ],
           ),
         ),
       ),
