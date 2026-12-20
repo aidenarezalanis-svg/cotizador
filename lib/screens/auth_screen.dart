@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../arranque.dart' show limiteArranque;
 import '../data/validacion_contrasena.dart';
 import '../data/validacion_correo.dart';
 import '../services/firebase_service.dart';
+import '../services/mantener_sesion.dart';
 import '../theme.dart';
 import '../widgets/campo_correo.dart';
 import '../widgets/comunes.dart';
+import '../widgets/tarjeta_acceso.dart';
 
 /// Código de Firebase Auth → mensaje que cualquiera entiende.
 String mensajeErrorAuth(String codigo) => switch (codigo) {
@@ -60,11 +63,20 @@ class _AuthScreenState extends State<AuthScreen> {
   /// El último intento de registro falló porque el correo ya tiene cuenta.
   bool _yaRegistrado = false;
 
+  /// "Mantener mi sesión iniciada". Nulo mientras se lee la última elección.
+  bool? _mantener;
+
   @override
   void initState() {
     super.initState();
     _focoPassword.addListener(_revisarAlSalir);
     _focoConfirmar.addListener(_revisarAlSalir);
+    _leerMantener();
+  }
+
+  Future<void> _leerMantener() async {
+    final guardado = await MantenerSesion.leer();
+    if (mounted && _mantener == null) setState(() => _mantener = guardado);
   }
 
   @override
@@ -133,6 +145,9 @@ class _AuthScreenState extends State<AuthScreen> {
         await auth.createUserWithEmailAndPassword(
             email: correo, password: _password.text);
       } else {
+        await MantenerSesion.aplicar(
+                auth, _mantener ?? await MantenerSesion.leer())
+            .timeout(limiteArranque);
         await auth.signInWithEmailAndPassword(
             email: correo, password: _password.text);
       }
@@ -168,92 +183,118 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  InputDecoration _decoracion(String etiqueta, IconData icono) =>
-      InputDecoration(
-        labelText: etiqueta,
+  InputDecoration _decoracion(IconData icono) => InputDecoration(
         prefixIcon: Icon(icono),
-        contentPadding: const EdgeInsets.symmetric(vertical: 20),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
       );
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
-          child: Contenedor(
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Image.asset(
-                      'assets/logo/ifix_logo.png',
-                      // Más chico al registrarse, para que todo quepa.
-                      height: _registro ? 104 : 160,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'I Fix Medical Solutions',
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    _registro ? 'Crea tu cuenta' : 'Inicia sesión',
-                    style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _registro
-                        ? 'Solo necesitas tu correo y una contraseña.'
-                        : 'Recibe tu cotización en minutos.',
-                    style: const TextStyle(color: IfixColors.onSurfaceVariant),
-                  ),
-                  if (widget.aviso != null) ...[
-                    const SizedBox(height: 16),
-                    Semantics(
-                      liveRegion: true,
-                      child: Aviso(
-                        icono: Icons.info_outline,
-                        titulo: widget.aviso!,
-                        fondo: IfixColors.warning,
-                        color: IfixColors.onWarning,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  _selector(t),
-                  const SizedBox(height: 20),
-                  ..._campos(),
-                  if (_error != null) ..._avisoError(),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: _enviando ? null : _enviar,
-                    child: _enviando
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(_registro ? 'Crear cuenta' : 'Entrar'),
-                  ),
-                  if (!_registro)
-                    TextButton(
-                      onPressed: _enviando ? null : _recuperar,
-                      child: const Text('Olvidé mi contraseña'),
-                    ),
-                ],
+      body: FondoAcceso(
+        pie: '© 2026 iFix Medical Solutions',
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: LogoIfix(),
               ),
-            ),
+              const SizedBox(height: 24),
+              Semantics(
+                header: true,
+                child: Text(
+                  _registro ? 'Crear cuenta' : 'Iniciar sesión',
+                  style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Recibe tu cotización en minutos.',
+                style: TextStyle(color: IfixColors.onSurfaceVariant),
+              ),
+              if (widget.aviso != null) ...[
+                const SizedBox(height: 16),
+                Semantics(
+                  liveRegion: true,
+                  child: Aviso(
+                    icono: Icons.info_outline,
+                    titulo: widget.aviso!,
+                    fondo: IfixColors.warning,
+                    color: IfixColors.onWarning,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              _selector(t),
+              const SizedBox(height: 20),
+              ..._campos(),
+              if (!_registro) ..._opcionesEntrar(),
+              if (_error != null) ..._avisoError(),
+              const SizedBox(height: 16),
+              _botonEnviar(),
+            ],
           ),
         ),
       ),
     );
   }
 
+  List<Widget> _opcionesEntrar() => [
+        const SizedBox(height: 8),
+        CheckboxListTile(
+          value: _mantener ?? true,
+          onChanged:
+              _enviando ? null : (v) => setState(() => _mantener = v ?? true),
+          title: const Text('Mantener mi sesión iniciada',
+              style: TextStyle(fontSize: 14)),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          horizontalTitleGap: 8,
+          dense: true,        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _enviando ? null : _recuperar,
+            style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4)),
+            child: const Text('¿Olvidaste tu contraseña?'),
+          ),
+        ),
+      ];
+
+  Widget _botonEnviar() => FilledButton(
+        onPressed: _enviando ? null : _enviar,
+        child: _enviando
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _registro ? 'CREAR CUENTA' : 'INGRESAR',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, letterSpacing: 0.8),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.arrow_forward, size: 18),
+                ],
+              ),
+      );
+
   Widget _selector(TextTheme t) => SegmentedButton<bool>(
         showSelectedIcon: false,
         style: ButtonStyle(
+          shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
           textStyle: WidgetStateProperty.resolveWith(
             (estados) => t.labelLarge?.copyWith(
               fontWeight: estados.contains(WidgetState.selected)
@@ -271,54 +312,63 @@ class _AuthScreenState extends State<AuthScreen> {
       );
 
   List<Widget> _campos() => [
-        CampoCorreo(
-          key: ValueKey('correo_$_registro'),
-          controller: _correo,
-          enabled: !_enviando,
-          decoration: _decoracion('Correo', Icons.mail_outline),
-          onEditingComplete: _focoPassword.requestFocus,
-          // Al entrar no se exige de más: la cuenta ya existe.
-          validator: _registro
-              ? validarCorreo
-              : (v) => (v == null || !v.contains('@'))
-                  ? 'Escribe un correo válido'
-                  : null,
+        CampoEtiquetado(
+          etiqueta: 'Correo electrónico',
+          child: CampoCorreo(
+            key: ValueKey('correo_$_registro'),
+            controller: _correo,
+            enabled: !_enviando,
+            decoration: _decoracion(Icons.mail_outline),
+            onEditingComplete: _focoPassword.requestFocus,
+            // Al entrar no se exige de más: la cuenta ya existe.
+            validator: _registro
+                ? validarCorreo
+                : (v) => (v == null || !v.contains('@'))
+                    ? 'Escribe un correo válido'
+                    : null,
+          ),
         ),
-        const SizedBox(height: 12),
-        _CampoContrasena(
-          key: ValueKey('password_$_registro'),
-          controller: _password,
-          foco: _focoPassword,
-          activo: !_enviando,
-          decoracion: _decoracion('Contraseña', Icons.lock_outline),
-          nueva: _registro,
-          ultimo: !_registro,
-          alTerminar: _registro ? _focoConfirmar.requestFocus : _enviar,
-          validator: _registro
-              ? (v) => esContrasenaValida(v ?? '')
-                  ? null
-                  : 'Revisa lo que le falta a tu contraseña'
-              : (v) =>
-                  (v == null || v.length < 6) ? 'Mínimo 6 caracteres' : null,
+        const SizedBox(height: 16),
+        CampoEtiquetado(
+          etiqueta: 'Contraseña',
+          child: _CampoContrasena(
+            key: ValueKey('password_$_registro'),
+            controller: _password,
+            foco: _focoPassword,
+            activo: !_enviando,
+            decoracion: _decoracion(Icons.lock_outline),
+            nueva: _registro,
+            ultimo: !_registro,
+            alTerminar: _registro ? _focoConfirmar.requestFocus : _enviar,
+            validator: _registro
+                ? (v) => esContrasenaValida(v ?? '')
+                    ? null
+                    : 'Revisa lo que le falta a tu contraseña'
+                : (v) =>
+                    (v == null || v.length < 6) ? 'Mínimo 6 caracteres' : null,
+          ),
         ),
         if (_registro) ...[
           const SizedBox(height: 8),
           _GuiaContrasena(_password),
-          const SizedBox(height: 12),
-          _CampoContrasena(
-            controller: _confirmar,
-            foco: _focoConfirmar,
-            activo: !_enviando,
-            decoracion: _decoracion('Confirmar contraseña', Icons.lock_outline)
-                .copyWith(errorText: _errorConfirmar),
-            nueva: true,
-            ultimo: true,
-            alTerminar: _enviar,
-            onChanged: (_) {
-              if (_errorConfirmar != null) {
-                setState(() => _errorConfirmar = null);
-              }
-            },
+          const SizedBox(height: 16),
+          CampoEtiquetado(
+            etiqueta: 'Confirmar contraseña',
+            child: _CampoContrasena(
+              controller: _confirmar,
+              foco: _focoConfirmar,
+              activo: !_enviando,
+              decoracion: _decoracion(Icons.lock_outline)
+                  .copyWith(errorText: _errorConfirmar),
+              nueva: true,
+              ultimo: true,
+              alTerminar: _enviar,
+              onChanged: (_) {
+                if (_errorConfirmar != null) {
+                  setState(() => _errorConfirmar = null);
+                }
+              },
+            ),
           ),
         ],
       ];

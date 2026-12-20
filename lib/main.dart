@@ -6,6 +6,7 @@ import 'arranque.dart';
 import 'firebase_options.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
+import 'services/mantener_sesion.dart';
 import 'theme.dart';
 
 void main() {
@@ -26,6 +27,8 @@ class IfixApp extends StatelessWidget {
         home: Arranque(
           iniciar: () => Firebase.initializeApp(
               options: DefaultFirebaseOptions.currentPlatform),
+          antesDeSesion: () => MantenerSesion.cerrarSiNoSeMantiene(
+              () => FirebaseAuth.instance),
           sesion: () => FirebaseAuth.instance.authStateChanges(),
           login: (aviso, conectar) =>
               AuthScreen(aviso: aviso, conectar: conectar),

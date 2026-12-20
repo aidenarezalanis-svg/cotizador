@@ -8,6 +8,7 @@ import 'package:ifix_cotizador/models/modelos.dart';
 import 'package:ifix_cotizador/screens/auth_screen.dart';
 import 'package:ifix_cotizador/screens/home_shell.dart';
 import 'package:ifix_cotizador/services/firebase_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Usuario extends Fake implements User {
   @override
@@ -35,6 +36,7 @@ void main() {
     WidgetTester t, {
     required Future<void> Function() iniciar,
     required Stream<User?> Function() sesion,
+    Future<void> Function()? antesDeSesion,
   }) async {
     t.binding.resetFirstFrameSent();
     addTearDown(Splash.quitar);
@@ -42,6 +44,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
       home: Arranque(
         iniciar: iniciar,
+        antesDeSesion: antesDeSesion,
         sesion: sesion,
         login: (aviso, conectar) =>
             AuthScreen(aviso: aviso, conectar: conectar),
@@ -49,6 +52,17 @@ void main() {
       ),
     ));
   }
+
+  Future<void> entrar(WidgetTester t) async {
+    final campos = find.byType(TextFormField);
+    await t.enterText(campos.at(0), 'ana@hospital.com');
+    await t.enterText(campos.at(1), 'abcdefg1');
+    await t.tap(find.text('INGRESAR'));
+    await t.pump();
+    await t.pump();
+  }
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('la sesión se consulta hasta que Firebase está listo', (t) async {
     final firebase = Completer<void>();
@@ -123,14 +137,55 @@ void main() {
     expect(find.textContaining('no hay internet'), findsOneWidget);
     expect(splashPuesto(t), isFalse);
 
-    await t.enterText(
-        find.widgetWithText(TextFormField, 'Correo'), 'ana@hospital.com');
-    await t.enterText(
-        find.widgetWithText(TextFormField, 'Contraseña'), 'abcdefg1');
-    await t.tap(find.text('Entrar'));
-    await t.pump();
-    await t.pump();
+    await entrar(t);
     expect(intentos, 2);
+    expect(find.text('Dentro'), findsOneWidget);
+  });
+
+  testWidgets('cierra la sesión que no se mantiene antes de consultarla',
+      (t) async {
+    final cierre = Completer<void>();
+    final pasos = <String>[];
+    await abrir(t, iniciar: () async => pasos.add('firebase'),
+        antesDeSesion: () {
+      pasos.add('cerrar');
+      return cierre.future;
+    }, sesion: () {
+      pasos.add('sesión');
+      return Stream.value(null);
+    });
+    await t.pump();
+    expect(pasos, ['firebase', 'cerrar']);
+    expect(splashPuesto(t), isTrue);
+
+    cierre.complete();
+    await t.pump();
+    await t.pump();
+    expect(pasos, ['firebase', 'cerrar', 'sesión']);
+    expect(aviso, findsNothing);
+    expect(splashPuesto(t), isFalse);
+  });
+
+  testWidgets('si ese cierre se traba, sale el login y no se repite',
+      (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(800, 1400);
+    addTearDown(t.view.reset);
+    final cierre = Completer<void>();
+    var veces = 0;
+    await abrir(t, iniciar: () async {}, antesDeSesion: () {
+      veces++;
+      return cierre.future;
+    }, sesion: () => Stream.value(_Usuario()));
+    await t.pump(limiteArranque);
+    await t.pump();
+    expect(aviso, findsOneWidget);
+    expect(splashPuesto(t), isFalse);
+
+    cierre.complete();
+    await t.pump();
+    await t.pump();
+    expect(veces, 1);
     expect(find.text('Dentro'), findsOneWidget);
   });
 

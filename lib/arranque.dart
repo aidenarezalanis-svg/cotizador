@@ -61,6 +61,7 @@ class Arranque extends StatefulWidget {
   const Arranque({
     super.key,
     required this.iniciar,
+    this.antesDeSesion,
     required this.sesion,
     required this.login,
     required this.dentro,
@@ -69,7 +70,11 @@ class Arranque extends StatefulWidget {
   /// Firebase.initializeApp.
   final Future<void> Function() iniciar;
 
-  /// Solo se llama cuando [iniciar] ya terminó.
+  /// Con Firebase listo y antes de consultar la sesión: aquí se cierra la que
+  /// no se quiso mantener. Cuenta dentro del mismo límite de tiempo.
+  final Future<void> Function()? antesDeSesion;
+
+  /// Solo se llama cuando lo anterior ya terminó.
   final Stream<User?> Function() sesion;
 
   /// [aviso] si el arranque falló; [conectar] lo vuelve a intentar.
@@ -82,6 +87,7 @@ class Arranque extends StatefulWidget {
 
 class _ArranqueState extends State<Arranque> {
   final _primeraRespuesta = Completer<void>();
+  Future<void>? _preparacion;
   StreamSubscription<User?>? _sub;
   User? _usuario;
   bool _listo = false;
@@ -118,8 +124,25 @@ class _ArranqueState extends State<Arranque> {
     await widget.iniciar();
     pasoArranque('Firebase.initializeApp: listo');
     if (!mounted || _sub != null) return;
+    await _prepararSesion();
+    if (!mounted || _sub != null) return;
     pasoArranque('sesión: esperando respuesta');
     _sub = widget.sesion().listen(_alCambiarSesion, onError: _fallo);
+  }
+
+  /// Corre una sola vez aunque se reintente: repetirlo tarde podría cerrar una
+  /// sesión recién iniciada. Solo se repite si falló.
+  Future<void> _prepararSesion() async {
+    final antes = widget.antesDeSesion;
+    if (antes == null) return;
+    pasoArranque('mantener sesión: revisando');
+    try {
+      await (_preparacion ??= antes());
+      pasoArranque('mantener sesión: listo');
+    } catch (_) {
+      _preparacion = null;
+      rethrow;
+    }
   }
 
   void _alCambiarSesion(User? usuario) {
