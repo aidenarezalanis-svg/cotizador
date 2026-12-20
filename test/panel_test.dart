@@ -463,6 +463,14 @@ void main() {
       expect(bordes(), (1.0, 0.0));
     });
 
+    testWidgets('en web el Panel va centrado y no pasa de 1100', (t) async {
+      await abrir(t, _Servicio(admin: true, cotizaciones: variadas),
+          pantalla: const Size(1920, 1080));
+      final r = t.getRect(find.byType(FilaDesvanecida));
+      expect(r.width, 1100);
+      expect(r.center.dx, 960);
+    });
+
     testWidgets('en pantalla ancha las 4 tarjetas van en una fila', (t) async {
       await abrir(t, _Servicio(admin: true, cotizaciones: variadas),
           pantalla: const Size(1200, 900));

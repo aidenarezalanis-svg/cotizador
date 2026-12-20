@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -28,7 +30,13 @@ String mensajeErrorAuth(String codigo) => switch (codigo) {
 
 /// Crear cuenta o iniciar sesión con correo y contraseña.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({super.key, this.aviso, this.conectar});
+
+  /// Por qué la app no pudo revisar la sesión al abrir.
+  final String? aviso;
+
+  /// Deja Firebase listo antes de usarlo, por si falló al abrir la app.
+  final Future<void> Function()? conectar;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -86,13 +94,22 @@ class _AuthScreenState extends State<AuthScreen> {
       });
 
   void _mostrarError(Object e) {
-    final codigo = e is FirebaseAuthException ? e.code : '';
+    final codigo = switch (e) {
+      FirebaseAuthException() => e.code,
+      TimeoutException() => 'network-request-failed',
+      _ => '',
+    };
     debugPrint('[auth] ${codigo.isEmpty ? e.runtimeType : codigo}');
     if (!mounted) return;
     setState(() {
       _error = mensajeErrorAuth(codigo);
       _yaRegistrado = codigo == 'email-already-in-use';
     });
+  }
+
+  /// Solo hace falta si el arranque falló.
+  Future<void> _reconectar() async {
+    if (widget.aviso != null) await widget.conectar?.call();
   }
 
   Future<void> _enviar() async {
@@ -110,6 +127,7 @@ class _AuthScreenState extends State<AuthScreen> {
     });
     final correo = _correo.text.trim();
     try {
+      await _reconectar();
       final auth = FirebaseService.instance.auth;
       if (_registro) {
         await auth.createUserWithEmailAndPassword(
@@ -133,6 +151,7 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     setState(() => _error = null);
     try {
+      await _reconectar();
       final auth = FirebaseService.instance.auth;
       await auth.setLanguageCode('es');
       await auth.sendPasswordResetEmail(email: correo);
@@ -190,6 +209,18 @@ class _AuthScreenState extends State<AuthScreen> {
                         : 'Recibe tu cotización en minutos.',
                     style: const TextStyle(color: IfixColors.onSurfaceVariant),
                   ),
+                  if (widget.aviso != null) ...[
+                    const SizedBox(height: 16),
+                    Semantics(
+                      liveRegion: true,
+                      child: Aviso(
+                        icono: Icons.info_outline,
+                        titulo: widget.aviso!,
+                        fondo: IfixColors.warning,
+                        color: IfixColors.onWarning,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   _selector(t),
                   const SizedBox(height: 20),

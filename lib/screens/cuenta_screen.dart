@@ -72,6 +72,7 @@ class _CuentaScreenState extends State<CuentaScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Contenedor(
+                  anchoMaximo: Contenedor.lista,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -108,6 +109,7 @@ class _CuentaScreenState extends State<CuentaScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Contenedor(
+                anchoMaximo: Contenedor.lista,
                 child: SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(

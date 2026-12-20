@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/catalogo.dart';
@@ -74,8 +76,34 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
     );
   }
 
+  static const double _anchoCelular = 600;
+  static const double _anchoTresColumnas = 900;
+  static const double _altoTarjeta = 170;
+
+  /// Tarjetas casi cuadradas en celular; de altura fija en pantallas anchas.
+  SliverGridDelegate _cuadricula(double ancho) {
+    if (ancho < _anchoCelular) {
+      return const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.05,
+      );
+    }
+    // Con letra muy grande la tarjeta crece para que quepa el texto: 70 de
+    // ícono y márgenes, 60 de título y descripción.
+    final alto = 70 + MediaQuery.textScalerOf(context).scale(60);
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: ancho < _anchoTresColumnas ? 2 : 3,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      mainAxisExtent: math.max(_altoTarjeta, alto),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ancho = MediaQuery.sizeOf(context).width;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
@@ -94,6 +122,7 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Contenedor(
+          anchoMaximo: ancho < _anchoCelular ? 560 : Contenedor.tablero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -108,13 +137,10 @@ class _CotizacionesScreenState extends State<CotizacionesScreen> {
               const Text('¿Qué necesitas cotizar hoy?',
                   style: TextStyle(color: IfixColors.onSurfaceVariant)),
               const SizedBox(height: 16),
-              GridView.count(
-                crossAxisCount: 2,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.05,
+                gridDelegate: _cuadricula(ancho),
                 children: [
                   for (final s in secciones)
                     _TarjetaSeccion(s: s, onTap: () => _abrirSeccion(s)),

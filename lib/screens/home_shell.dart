@@ -25,7 +25,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   /// Se completa con true si la cuenta es admin. La app espera la respuesta
   /// para abrir directo en su inicio.
-  late Future<bool> _listo = _preparar();
+  late Future<bool> _listo = _prepararConLimite();
   late final Stream<Perfil?> _perfil =
       FirebaseService.instance.perfil(widget.user.uid);
   Perfil? _ultimoPerfil;
@@ -33,11 +33,26 @@ class _HomeShellState extends State<HomeShell> {
   /// No se guarda: al abrir la app, el admin siempre empieza en el Panel.
   bool _vistaCliente = false;
 
+  /// Sin internet, Firestore puede no responder nunca.
+  Future<bool> _prepararConLimite() async {
+    try {
+      return await _preparar().timeout(limiteArranque);
+    } catch (e) {
+      pasoArranque('perfil: falló: $e');
+      rethrow;
+    }
+  }
+
   Future<bool> _preparar() async {
     final svc = FirebaseService.instance;
-    final admin = svc.esAdmin(widget.user.uid);
+    final uid = widget.user.uid;
+    pasoArranque('perfil y rol: cargando');
+    final admin = svc.esAdmin(uid);
     await svc.asegurarPerfil(widget.user);
-    return admin;
+    _ultimoPerfil = await svc.perfil(uid).firstWhere((p) => p != null);
+    final esAdmin = await admin;
+    pasoArranque('perfil y rol: listo (${esAdmin ? 'admin' : 'cliente'})');
+    return esAdmin;
   }
 
   @override
@@ -53,7 +68,7 @@ class _HomeShellState extends State<HomeShell> {
                 error: snap.error!,
                 queIntentabamos: 'No pudimos cargar tu perfil',
                 onReintentar: () => setState(() {
-                  _listo = _preparar();
+                  _listo = _prepararConLimite();
                 }),
                 onCerrarSesion: () => FirebaseService.instance.auth.signOut(),
               ),

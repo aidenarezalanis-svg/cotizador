@@ -122,6 +122,20 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <!--
+    Error de firebase_core_web 3.x con "flutter run/build web" en modo profile:
+    todas las escuchas de Firebase se guardan en window["no-op"] y cada una
+    cancela a la anterior, así que la sesión nunca responde. Esto evita que se
+    guarden. Quitar al pasar a firebase_core 5 o posterior.
+    https://github.com/firebase/flutterfire/issues/18728
+  -->
+  <script>
+    Object.defineProperty(Window.prototype, "no-op", {
+      configurable: true,
+      get: function () { return undefined; },
+      set: function () {}
+    });
+  </script>
   <script src="flutter_bootstrap.js" async=""></script>
 
 

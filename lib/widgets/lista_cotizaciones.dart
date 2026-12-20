@@ -136,6 +136,7 @@ class _ListaCotizacionesState extends State<ListaCotizaciones> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Contenedor(
+        anchoMaximo: Contenedor.lista,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

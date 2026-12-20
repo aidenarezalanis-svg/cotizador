@@ -36,8 +36,6 @@ class PanelScreen extends StatefulWidget {
 }
 
 class _PanelScreenState extends State<PanelScreen> {
-  static const double _anchoMaximo = 900;
-
   late final StreamSubscription<List<Cotizacion>> _subPendientes;
   late final StreamSubscription<List<Cotizacion>> _subRecientes;
 
@@ -269,7 +267,7 @@ class _PanelScreenState extends State<PanelScreen> {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
       itemCount: 1 + filas + (avisarLimite ? 1 : 0),
       itemBuilder: (_, i) => Contenedor(
-        anchoMaximo: _anchoMaximo,
+        anchoMaximo: Contenedor.tablero,
         child: switch (i) {
           0 => _encabezado(todas, conteos, ahora),
           _ when i > filas => const Padding(

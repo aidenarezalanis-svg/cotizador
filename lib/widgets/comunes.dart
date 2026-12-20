@@ -91,6 +91,13 @@ String mensajeAmigable(Object error, String queIntentabamos) {
 /// Ancho máximo para que en web/tablet se vea como app móvil.
 class Contenedor extends StatelessWidget {
   const Contenedor({super.key, required this.child, this.anchoMaximo = 560});
+
+  /// Para listas y datos en pantallas anchas.
+  static const double lista = 900;
+
+  /// Para cuadrículas y el Panel en pantallas anchas.
+  static const double tablero = 1100;
+
   final Widget child;
   final double anchoMaximo;
 
